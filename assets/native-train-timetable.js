@@ -2,6 +2,7 @@
  * No roster data or source URL is stored in this public repository.
  * Sheet assignments are NOT evidence of completed rides.
  */
+import {rewardDays,compareRewards} from './officer-reward-fairness.js';
 import {MEMBER_TRAIN_GUIDE} from './train-guide.js';
 
 export const TRAIN_START='2026-12-09';
@@ -169,7 +170,7 @@ export function buildTrainTimetable({rows,members=[],history=[],today,absences=[
    mapped.push(row);byRow.set(h.date,row);
   }
   const old=row.slots[slot-1],member=ids.get(h.member_id);
-  row.slots[slot-1]=h.status==='cancelled'?resolve(''):{...resolve(member.name),member,identity:'linked',localOnly:false,officerStatus:h.status,sheetName:old.source};
+  row.slots[slot-1]=h.status==='cancelled'?resolve(''):{...resolve(member.name),member,identity:'linked',localOnly:false,officerStatus:h.status,sheetName:old.source,sheetMemberId:old.member?.id||null};
  }
  mapped.sort((a,b)=>a.date.localeCompare(b.date));
  const plannedById=new Map();
@@ -225,13 +226,16 @@ export function buildTrainTimetable({rows,members=[],history=[],today,absences=[
  }
  const upcoming=Array.from({length:7},(_,i)=>enrich(addTrainDays(today,i)));
  const past=mapped.filter(r=>r.date<today).map(r=>enrich(r.date)).reverse();
+ const rewards=rewardDays({history,vips:vipHistory,dice:diceResults,until:today});
+ const sameDayVip=(id,date)=>vipHistory?.some(r=>r.ride_date===date&&r.vip_status==='selected'&&r.vip_member_id===id);
+ const diceWin=(id,date)=>diceResults?.some(r=>r.ride_date===date&&r.winner_id===id);
  function eligibilityAt(date){
   const cutoff=addTrainDays(date,-14);
   const recentUnknown=mapped.some(r=>r.date<date&&r.date>cutoff&&r.slots.some(s=>s.source&&!s.member))||
    history.some(h=>h.status==='completed'&&h.date<date&&h.date>cutoff&&!h.member_id);
   const verified=aliasCoverageComplete&&!recentUnknown;
-  const items=(verified&&dow(date)!==0?members:[]).filter(m=>m.rank==='R3'&&m.status==='active').map(m=>({...m,...cooldown(date,m.id)}))
-   .filter(m=>!m.completedBlocked&&!m.sheetBlocked&&!plannedById.get(m.id)?.has(date)&&!doneById.get(m.id)?.has(date)&&!absences.some(a=>a.member_id===m.id&&a.start_date<=date&&a.end_date>=date));
+  const items=(verified&&dow(date)!==0?members:[]).filter(m=>m.rank==='R3'&&m.status==='active').map(m=>({...m,...cooldown(date,m.id),rewards:rewards(m.id)}))
+   .filter(m=>!sameDayVip(m.id,date)&&(!diceWin(m.id,date)||trainTheme(date)==='Game Day')&&!m.completedBlocked&&!m.sheetBlocked&&!plannedById.get(m.id)?.has(date)&&!doneById.get(m.id)?.has(date)&&!absences.some(a=>a.member_id===m.id&&a.start_date<=date&&a.end_date>=date));
   return {verified,items};
  }
  const {verified:eligibilityVerified,items:eligible}=eligibilityAt(today);
@@ -253,7 +257,9 @@ export function buildTrainTimetable({rows,members=[],history=[],today,absences=[
  const nextSlot=nextDuty?.slots[0];
  const nextOfficer=nextSlot?.member?.rank==='R4'&&nextSlot.member.status==='active'?nextSlot.member:nextSlot?.source?null:nextSlot?.expected;
  const nextOfficerWarning=nextSlot?.warnings?.length?nextSlot.warnings.join(' · '):'';
- const vipOptions=rankTrainVips({members,absences,today,vipHistory,excludedIds:upcoming[0].slots.map(s=>s.member?.id).filter(Boolean)});
+ const vipOptions=rankTrainVips({members,absences,today,vipHistory,excludedIds:upcoming[0].slots.map(s=>s.member?.id).filter(Boolean)})
+  .filter(m=>!diceWin(m.id,today)).map(m=>({...m,rewards:rewards(m.id)}))
+  .sort((a,b)=>(a.vipCount??0)-(b.vipCount??0)||compareRewards(a,b));
  const coverage=Array.isArray(vipHistory);
  const unserved=members.filter(m=>m.status==='active'&&m.rank==='R3'&&!cooldown(today,m.id).knownAssignments&&!plannedById.get(m.id)?.has(today)&&!doneById.get(m.id)?.has(today)).map(m=>({...m,planned:false})).sort((a,b)=>a.name.localeCompare(b.name));
  const dutyDates=Array.from({length:56},(_,i)=>{
@@ -262,7 +268,7 @@ export function buildTrainTimetable({rows,members=[],history=[],today,absences=[
  });
  const fairness=rankTrainVips({members,today,vipHistory}).map(m=>{
   const stats=cooldown(addTrainDays(today,1),m.id);
-  return {...m,...stats,available:eligible.some(x=>x.id===m.id),review:trainReview({...m,...stats},today,vsWeeks,donationWeeks,donationMinimum)};
+  return {...m,...stats,rewards:rewards(m.id),available:eligible.some(x=>x.id===m.id),review:trainReview({...m,...stats},today,vsWeeks,donationWeeks,donationMinimum)};
  });
  return {fairness,dutyDates,absent:absences,activeOfficers,officersWithoutDuty,leader:r5s.length===1?r5s[0]:null,unserved,upcoming,past,month:mapped.filter(r=>r.date.slice(0,7)===today.slice(0,7)).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>enrich(r.date)),vipCoverage:coverage,eligibilityVerified,rotation:rotationValid?anchors.map(a=>a.member):[],eligible,candidates,recommendations,nextOpenRecommendation,warObservations:validWarObservations(warObservations,today,eligible),protocolAvailable,
   nextOfficer:nextOfficer||null,nextOfficerWarning,nextDutyDate:nextDuty?.date||null,vipOptions,identityReviews:[...reviewNames.values()],identityOptions:[...ids.values()].sort((a,b)=>a.name.localeCompare(b.name)),sourceCount:rows.length,
@@ -495,6 +501,7 @@ export function recommendTrainCandidates({today,candidates,vsWeeks=[],donationWe
    if(goals)return goals;
    const donations=Number(b.evidence.donationGoal===true)-Number(a.evidence.donationGoal===true);
    if(donations)return donations;
+   const balance=compareRewards(a,b);if(balance)return balance;
   }
   return fairnessOrder(a,b)||a.name.localeCompare(b.name);
  });
@@ -543,6 +550,7 @@ function recommendationHtml(model,english,state,preview=false){
   if(c.theme!=='War Hero'&&c.kind!=='ranked'&&e.vsTotal!==null)facts.push(e.vsTotal.toLocaleString('en-US')+' VS');
   if(c.theme!=='War Hero'&&c.theme!=='Donation King'&&e.donations!==null)facts.push(e.donations.toLocaleString('en-US')+' tech donations | '+e.donationWeek+(e.donationGoal===true?' | goal met':''));
   facts.push(m.waitingSince?t('Letzter bekannter Termin: ','Last known ride/assignment: ')+m.waitingSince:t('Kein fr\u00fcherer Termin dokumentiert','No prior date documented'));
+  if(m.rewards?.recent!=null)facts.push(m.rewards.recent+t(' Belohnungstage in 8 Wochen',' reward days in 8 weeks'));
   facts.push((m.knownAssignments??m.recordedRides??0)+' '+t('bekannte Vergaben','known assignments'));
   return (i===3?'<details class="native-fold"><summary>'+t('Weitere Vorschlaege','More suggestions')+'</summary>':'')+'<article class="native-duty-recommendation" '+(preview?'data-train-preview-recommendation':'data-train-recommendation')+'><div><small>'+escape(i===0&&(['ranked','winner'].includes(mode)||mode==='war-observed'&&e.warObservation||mode==='members'&&(e.goalDays===6||e.donationGoal===true))?t('Erste Wahl','First choice'):t('Vorschlag','Suggestion')+' '+(i+1))+'</small><strong data-native-no-translate>'+escape(m.name)+'</strong><p>'+facts.map(f=>'<span>'+escape(f)+'</span>').join('')+'</p></div>'+(preview?'':'<button type="button" class="'+(i===0?'native-duty-primary':'')+'" data-train-use-member="'+escape(m.id)+'" aria-pressed="'+String(state.selectedMemberId===m.id)+'">'+(state.selectedMemberId===m.id?t('Ausgew\u00e4hlt','Selected draft'):t('Ausw\u00e4hlen','Choose'))+'</button>')+'</article>';
  }).join('')+(r.items.length>3?'</details>':'');
@@ -608,7 +616,7 @@ function dutyTools(state,t){
  const option=(id,label)=>'<option value="'+escape(id)+'">'+escape(label)+'</option>';
  const people=m.fairness.map(x=>{
   const filters=[!x.knownAssignments&&!x.assigned?'new':'',x.vipCount===0?'vip':'',x.review.days>=30?'30':'',x.review.days>=60?'60':'',x.available?'ready':'',x.review.days!==null&&x.review.days<14?'blocked':''].join(' ');
-  return '<div class="rz-person" data-duty-person="'+escape(normalize(x.name))+'" data-tags="'+filters+'"><strong data-native-no-translate>'+escape(x.name)+'</strong><span>'+(x.knownAssignments??x.recordedRides)+' '+t('Vergaben','assignments')+' / '+(x.vipCount??'?')+' VIP</span><span>'+t('Letzte Vergabe ','Last assignment ')+escape(waitingSince(x)||'—')+' · VIP '+escape(x.lastVip||'—')+'</span><small>'+(x.available?t('Vorauswahl','Shortlist pool'):!m.eligibilityVerified?t('Prüfung offen','Check pending'):t('Heute nicht im Pool','Outside pool'))+'</small></div>';
+  return '<div class="rz-person" data-duty-person="'+escape(normalize(x.name))+'" data-tags="'+filters+'"><strong data-native-no-translate>'+escape(x.name)+'</strong><span>'+(x.knownAssignments??x.recordedRides)+' '+t('Vergaben','assignments')+' / '+(x.vipCount??'?')+' VIP</span><span>'+t('Letzte Vergabe ','Last assignment ')+escape(waitingSince(x)||'—')+' · VIP '+escape(x.lastVip||'—')+'</span><span>'+t('8 Wochen','8 weeks')+' · '+(x.rewards?.recent??'—')+t(' Tage',' days')+' · '+(x.rewards?.train??'—')+' T / '+(x.rewards?.vip??'—')+' VIP / '+(x.rewards?.dice??'—')+' Dice</span><small>'+(x.available?t('Vorauswahl','Shortlist pool'):!m.eligibilityVerified?t('Prüfung offen','Check pending'):t('Heute nicht im Pool','Outside pool'))+'</small></div>';
  }).join('');
  const officers=m.activeOfficers.map(x=>option(x.id,x.name)).join('');
  const current=m.rotation.length?m.rotation:m.activeOfficers;
@@ -616,7 +624,7 @@ function dutyTools(state,t){
  const next=mine[0];
  return '<details class="native-fold rz-fair"><summary>'+t('Fairness und Fahrten','Fairness and rides')+' · '+m.fairness.length+'</summary><div class="native-fold-body"><input type="search" data-duty-find placeholder="'+t('Spieler suchen','Search roster')+'"><select aria-label="Filter" data-duty-filter>'+
  [['','Alle R3','All R3'],['new','Ohne bekannte Vergabe','No known assignment'],['vip','Ohne erfassten VIP','No recorded VIP'],['30','30+ Tage','30+ days'],['60','60+ Tage','60+ days'],['ready','Vorauswahl','Shortlist pool'],['blocked','14-Tage-Sperre','14-day cooldown']].map(([key,de,en])=>option(key,t(de,en))).join('')+
- '</select><p>'+t('Wartezeit ab letzter Fahrt oder Planung. Fehlende Einträge sind kein Nachweis.','Wait since last ride or assignment. Records may be incomplete.')+'</p><div class="rz-scroll">'+people+'</div></div></details>'+
+ '</select><p>'+t('Wartezeit ab letzter Fahrt oder Planung. Fehlende Einträge sind kein Nachweis.','Wait since last ride or assignment. Records may be incomplete.')+' '+t('Bestätigte Fahrten, VIPs und Würfelsiege am selben Tag zählen zusammen einmal. Bei gleicher Leistung am Mitgliedertag oder gleicher VIP-Anzahl haben weniger Belohnungstage Vorrang.','Completed rides, VIPs and dice wins on the same day count once. Fewer reward days break ties on Members’ Day or equal VIP counts.')+'</p><div class="rz-scroll">'+people+'</div></div></details>'+
  '<details class="native-fold rz-plan"><summary>'+t('Mein Dienst & Rotation','My duty & rotation')+(next?' · '+next.date+(next.estimated?' *':''):'')+'</summary><div class="native-fold-body"><p>'+t('Nur namentlich eingetragene Dienste im Kalender. * Prognose.','Calendar includes named duties only. * Forecast.')+'</p><label>'+t('Kalender für','Calendar for')+'<select data-duty-who>'+option('','—')+officers+'</select></label><label><input type="checkbox" data-duty-alarm> '+t('Erinnerung am Vorabend','Remind me the previous evening')+'</label><button type="button" data-duty-export>Kalender (.ics)</button>'+
  '<h4>'+t('Vier Wochen planen','Plan four weeks')+'</h4><label>Start<input data-duty-start type="date" min="'+today+'" max="'+addTrainDays(today,28)+'" value="'+today+'"></label><p>'+t('Reihenfolge ab Start festlegen. Montag bleibt R5. Änderungen sind Entwürfe.','Choose order from start date. Monday stays R5. Changes are drafts.')+'</p><div data-duty-order>'+current.concat(m.activeOfficers.filter(x=>!current.some(c=>c.id===x.id))).map(x=>'<div class="rz-order"><label><input type="checkbox" checked value="'+escape(x.id)+'">'+escape(x.name)+'</label><button type="button" data-duty-move="-1" aria-label="Up">↑</button><button type="button" data-duty-move="1" aria-label="Down">↓</button></div>').join('')+'</div><button type="button" data-duty-preview>'+t('Vorschau & Vertretung','Preview & substitutes')+'</button><div class="rz-scroll" data-duty-grid></div><button type="button" data-duty-plan-copy>'+t('Entwurf kopieren','Copy draft')+'</button><p role="status" data-duty-feedback></p></div></details>';
 }
@@ -649,7 +657,7 @@ export function trainTimetableHtml(state,lang='en'){
    (state.twoTrains&&iso(today)?'<button type="button" data-native-train="'+escape(today)+'" data-train-slot="'+(i+1)+'">'+t('Vergabe bearbeiten','Edit assignment')+'</button>':'')+
    (s?.sheetName&&s.sheetName!==s.source?'<small data-native-no-translate>Sheet: '+escape(s.sheetName)+'</small>':'')+
    '<details class="rz-vip"><summary>VIP '+(i+1)+' &middot; '+escape(model?.vipOptions.find(x=>x.id===state.vipDraft?.[i+1])?.name||t('Auswahl','Choose'))+'</summary>'+
-    (picks.length?'<div class="rz-vips"><b>'+t('VIP-Vorschl\u00e4ge','VIP suggestions')+'</b>'+shortlist.map(m=>'<button type="button" data-vip-pick="'+escape(m.id)+'" data-native-no-translate><span>'+escape(m.name)+'</span><small>'+m.why+'</small><small>'+m.vipCount+'\u00d7 VIP</small></button>').join('')+'</div>':'')+
+    (picks.length?'<div class="rz-vips"><b>'+t('VIP-Vorschl\u00e4ge','VIP suggestions')+'</b>'+shortlist.map(m=>'<button type="button" data-vip-pick="'+escape(m.id)+'" data-native-no-translate><span>'+escape(m.name)+'</span><small>'+m.why+'</small><small>'+m.vipCount+'\u00d7 VIP'+(m.rewards?.recent!=null?' · '+m.rewards.recent+t(' Tage / 8 W.',' days / 8 wks'):'')+'</small></button>').join('')+'</div>':'')+
    '<label>VIP · '+(canSave?t('Auswahl','Selection'):t('Entwurf f\u00fcr Nachricht','Message draft'))+'<select data-train-message-vip="'+(i+1)+'" aria-label="Train '+(i+1)+' VIP"><option value="">'+t('R3 auswählen','Choose R3')+'</option>'+
    (model?.vipOptions||[]).filter(m=>m.id!==draftConductor&&normalize(m.name)!==normalize(draftName)).map(m=>'<option value="'+escape(m.id)+'" data-name="'+escape(m.name)+'" '+(state.vipDraft?.[i+1]===m.id?'selected':'')+' '+(state.vipDraft?.[i===0?2:1]===m.id?'disabled':'')+'>'+escape(vipLabel(m))+'</option>').join('')+
    '</select></label>'+(canSave?'<button type="button" class="native-duty-primary" data-save-train-vip="'+(i+1)+'">'+t('VIP speichern','Save VIP')+'</button><small role="status" data-vip-feedback="'+(i+1)+'">'+(saved?.vip_member_id?t('Gespeichert: ','Saved: ')+escape(saved.vip_name):t('Nicht vergeben','Not assigned'))+'</small>':'')+'<button type="button" data-train-copy="vip" data-train-vip-slot="'+(i+1)+'" '+(!model?'disabled':'')+'>'+t('VIP-Nachricht kopieren','Copy VIP message')+'</button></details></article>';

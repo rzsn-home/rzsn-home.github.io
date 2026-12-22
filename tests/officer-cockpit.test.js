@@ -56,3 +56,19 @@ test('Cold cockpit shows proven latest VS/donation notices without prior visit; 
  assert.deepEqual(action({alerts:{vs:{week:'2026-W41',confirmed_repeated_low:null},
  donations:{week:'2026-W41',confirmed_below:null}}}),[]);
 });
+
+test('Personal work and cover use unique officer identities, urgency, duties and overlap',async()=>{
+ const {officerPlan,visitChanges}=await import('../assets/officer-cockpit.js');
+ const members=['A','B','C','D'].map(name=>({name,id:name,rank:'R4'}));
+ const ops={members,tasks:[{title:'later',due_date:'2026-10-19'},{title:'mine',assignee_id:'A',due_date:day},{title:'closed',status:'done'}],
+  absences:['B','D'].map(member_id=>({member_id,start_date:day,end_date:day}))};
+ const plan=officerPlan(ops,{name:'A',role:'R4'},day,[{member_id:'C',date:day,slot:1}]);
+ assert.equal(plan.id,'A');assert.equal(plan.tasks[0].title,'mine');assert.equal(plan.tasks.length,2);
+ assert.deepEqual(plan.conflicts.map(x=>x.suggestion),['A',undefined]);
+ assert.equal(officerPlan({...ops,members:[...members,{name:'A',rank:'R4',id:'other'}]},{name:'A',role:'R4'},day).id,null);
+ const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ assert.deepEqual(visitChanges(storage,'A',{tasks:3}),[]);
+ assert.deepEqual(visitChanges(storage,'A',{tasks:null}),[]);
+ assert.deepEqual(visitChanges(storage,'A',{tasks:0}),[['tasks',-3]]);
+ assert.deepEqual(visitChanges(storage,'B',{tasks:0}),[]);
+});

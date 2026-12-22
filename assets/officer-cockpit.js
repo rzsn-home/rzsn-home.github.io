@@ -51,3 +51,52 @@ function addDays(day,days){
  d.setUTCDate(d.getUTCDate()+days);
  return d.toISOString().slice(0,10);
 }
+
+export function officerPlan(ops,officer,day,history=[]){
+ const roster=ops.members||[];
+ const officers=roster.filter(m=>['R4','R5'].includes(m.rank)&&!['former','archived'].includes(m.status));
+ const match=officers.filter(m=>officer?.member_id?m.id===officer.member_id:m.name===officer?.name&&m.rank===officer?.role);
+ const id=match.length===1?match[0].id:null;
+ const plus=n=>new Date(Date.parse(day)+n*86400000).toISOString().slice(0,10);
+ const weight={urgent:0,high:1,normal:2,low:3};
+ const tasks=(ops.tasks||[]).filter(openTask).map(x=>{
+  const priority=weight[x.priority]??2;
+  const mine=!!id&&x.assignee_id===id,backup=!!id&&x.substitute_id===id;
+  const due=!!x.due_date&&x.due_date<=day;
+  return {...x,mine,backup,order:[due||priority===0?0:1,mine?0:backup?1:2,priority,x.due_date||'9999']};
+ }).sort((a,b)=>a.order.join('|').localeCompare(b.order.join('|')));
+ const duties=history.filter(h=>h.status!=='cancelled'&&h.slot===1);
+ const selected=[];
+ const conflicts=(ops.absences||[]).filter(a=>officers.some(m=>m.id===a.member_id)&&a.start_date<=plus(6)&&a.end_date>=day)
+  .sort((a,b)=>a.start_date.localeCompare(b.start_date)).map(a=>{
+   const from=a.start_date<day?day:a.start_date,until=a.end_date>plus(6)?plus(6):a.end_date;
+   const overlap=(start,end)=>start<=until&&end>=from;
+   const available=m=>m.id!==a.member_id&&m.rank==='R4'&&!selected.some(x=>x.id===m.id&&overlap(x.from,x.until))&&
+    !(ops.absences||[]).some(b=>b.member_id===m.id&&overlap(b.start_date,b.end_date))&&
+    !duties.some(h=>h.member_id===m.id&&overlap(h.date,h.date))&&
+    !(ops.absences||[]).some(b=>b.substitute_id===m.id&&overlap(b.start_date,b.end_date));
+   const load=m=>duties.filter(h=>h.member_id===m.id&&h.date>=plus(-27)&&h.date<=day).length;
+   const existing=officers.find(m=>m.id===a.substitute_id);
+   const blocked=existing&&(existing.id===a.member_id||(ops.absences||[]).some(b=>b.member_id===existing.id&&overlap(b.start_date,b.end_date)));
+   const suggestion=existing&&!blocked?null:officers.filter(available).sort((a,b)=>load(a)-load(b)||a.name.localeCompare(b.name))[0];
+   if(suggestion)selected.push({id:suggestion.id,from,until});
+   return {name:officers.find(m=>m.id===a.member_id).name,from,until,existing:existing?.name,blocked,suggestion:suggestion?.name};
+  });
+ return {id,tasks,conflicts};
+}
+
+export function visitChanges(storage,id,current){
+ if(!id||!storage)return [];
+ const key='rzsn.officer.totals.v1.'+id;
+ try{
+  const prev=JSON.parse(storage.getItem(key)||'{}')||{};
+  const deltas=[];
+  for(const [field,value] of Object.entries(current)){
+   if(!Number.isSafeInteger(value)||value<0)continue;
+   if(Number.isSafeInteger(prev[field])&&prev[field]!==value)deltas.push([field,value-prev[field]]);
+   prev[field]=value;
+  }
+  storage.setItem(key,JSON.stringify(prev));
+  return deltas;
+ }catch{return []}
+}

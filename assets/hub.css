@@ -3,7 +3,7 @@
  * enrichment: original member-safe guide graphics · nav: N9 edge header + mobile bottom tabs · footer: Ft2
  * contrast: pass · mobile: pass 320/375/414/768 · slop: pass
  */
-@import url('./tokens.css?v=2026.12.22-command.2');
+@import url('./tokens.css?v=2026.12.22-command.3');
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
 html{scroll-padding-block:1rem 6rem}
@@ -2854,3 +2854,48 @@ html[data-theme=light] #native-officer-root .cc-workspace .cc-ride :is(b,em,.cc-
  #native-officer-root .cc-workspace .native-vs-report-day{white-space:normal;overflow-wrap:anywhere;width:100%;height:auto}
  #native-officer-root .cc-workspace .native-game-primary{white-space:normal;overflow-wrap:anywhere;min-width:0}
 }
+/* Officer priorities and evidence-backed comparisons */
+#native-officer-root .cc-workspace :is(.cc-brief,.cc-snapshot,.cc-player-trends,.cc-benefits){
+ padding:14px;background:var(--color-panel);color:var(--color-ink);border:var(--cc-border);border-radius:12px;min-width:0;overflow-wrap:anywhere
+}
+#native-officer-root .cc-workspace .cc-benefits{padding:0 12px;margin:10px 0}
+#native-officer-root .cc-workspace :is(.cc-brief,.cc-snapshot)>button{
+ color:var(--color-action);background:none;box-shadow:none;border:0;text-shadow:none;
+ padding:0;min-height:44px;font-weight:650;font-size:1rem;text-align:start
+}
+#native-officer-root .cc-workspace .cc-snapshot:empty{display:none}
+.cc-workspace .cc-snapshot>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.cc-workspace .cc-snapshot>div span{color:var(--color-muted);font-size:.86rem}
+.cc-workspace .cc-snapshot>div b{display:block;color:var(--color-ink);margin-top:5px}
+.cc-workspace .cc-brief p{padding:9px 0;margin:0;border-top:var(--cc-border);line-height:1.55}
+.cc-workspace .cc-updates{color:var(--color-action);margin:0;line-height:1.4;font-size:.88rem}
+#native-officer-root .cc-workspace .native-command-task-list p{display:flex;flex-flow:row wrap;gap:6px;min-width:0;overflow-wrap:anywhere}
+#native-officer-root .cc-workspace .native-command-task-list p b{white-space:normal;flex:1 1 130px;overflow-wrap:anywhere}
+#native-officer-root .cc-workspace .native-command-task-list p em{font-size:.84rem;font-style:normal}
+#native-officer-root .cc-workspace .cc-player-trends h4{margin:0 0 12px;font-size:1.06rem}
+.cc-workspace .cc-switch{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+.cc-workspace .cc-switch select{min-width:0;width:100%}
+.cc-workspace .cc-plot{font-size:.9rem}
+.cc-workspace .cc-trend-key,.cc-workspace .cc-trend-summary{display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:space-between;margin:12px 0}
+.cc-workspace .cc-trend-key span:before{content:'';display:inline-block;width:10px;height:10px;margin-inline-end:6px;border-radius:2px;background:var(--color-accent)}
+.cc-workspace .cc-trend-key span+span:before{background:var(--color-action)}
+.cc-workspace .cc-chart{display:flex;gap:3px;align-items:end;text-align:center;padding:12px 4px 6px;background:var(--color-paper);border-radius:10px}
+.cc-workspace .cc-chart>div{flex:1;min-width:0}
+.cc-workspace .cc-chart>div>div{height:104px;display:flex;justify-content:center;align-items:end;gap:2px;border-bottom:1px solid var(--color-rule)}
+.cc-workspace .cc-chart i{display:block;width:min(34%,24px);background:var(--color-accent);border-radius:3px 3px 0 0}
+.cc-workspace .cc-chart i.avg{background:var(--color-action)}
+#native-officer-root .cc-workspace .cc-chart small{font-size:.74rem;white-space:nowrap;letter-spacing:-.03em;color:var(--color-muted)}
+#native-officer-root .cc-workspace :is(.cc-benefits,.cc-plot details) summary{display:flex;align-items:center;min-height:44px;font-size:.92rem;color:var(--color-action);white-space:normal;cursor:pointer;background:none;text-shadow:none;border:0;box-shadow:none}
+.cc-workspace .cc-plot details{margin:0;background:none;box-shadow:none}
+.cc-workspace .cc-plot table{font-variant-numeric:tabular-nums;width:100%;font-size:.84rem;border-collapse:collapse}
+.cc-workspace .cc-plot :is(td,th){padding:6px 2px;text-align:end;overflow-wrap:anywhere}
+.cc-workspace .cc-plot th:first-child{text-align:start}
+.cc-workspace .cc-player-trends .cc-advice{border-inline-start:3px solid var(--color-accent);padding:10px 12px;margin:8px 0 0;background:var(--color-paper);color:var(--color-ink)}
+@media(max-width:420px){
+ #native-officer-root .cc-workspace .cc-player-trends{padding:10px}
+ .cc-workspace .cc-plot table{font-size:.76rem}
+ .cc-workspace .cc-switch{grid-template-columns:minmax(0,1fr) 120px}
+}
+
+#native-officer-root .cc-workspace .native-command-task-list .cc-task-link{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;width:100%;min-height:44px;background:var(--color-paper);color:var(--color-ink);text-shadow:none;box-shadow:none;border:var(--cc-border);border-radius:8px;white-space:normal;text-align:start;padding:9px}
+#native-officer-root .cc-workspace .native-command-task-list .cc-task-link span{color:var(--color-muted)}

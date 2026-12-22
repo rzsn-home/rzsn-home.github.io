@@ -26,3 +26,33 @@ export function renderRewardFairness(trains={},dice=[],members=[],options={}){
   rows.map(row=>'<div class="native-reward-row" role="row"><span><button type="button" data-native-member="'+e(row.id)+'">'+e(row.name)+'</button><small>'+e(row.rank)+'</small></span><span>'+n(row.vipCount)+'×<small>'+(row.vipLast||'—')+'</small></span><span>'+n(row.diceCount)+'×<small>'+(row.diceLast||'—')+'</small></span></div>').join('')+'</div></div></details>'+
   '<p class="native-muted">'+text('Nur bestätigte Vergaben. Kein Beleg bedeutet nicht „kein Anspruch“; es erfolgt keine automatische Vergabe oder Sanktion.','Confirmed awards only. No record does not mean “not eligible”; no automatic award or sanction.')+'</p></section>';
 }
+
+// A reward day is counted once even when a dice win leads to a train ride.
+export function rewardDays({history,vips,dice,until}){
+ const days=new Map();
+ function add(id,date,kind){
+  if(!id||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>=until||!Number.isFinite(Date.parse(date))||
+    new Date(date).toISOString().slice(0,10)!==date)return;
+  if(!days.has(id))days.set(id,new Map());
+  const person=days.get(id);
+  if(!person.has(date))person.set(date,new Set());
+  person.get(date).add(kind);
+ }
+ for(const x of history||[])if(x.status==='completed'&&x.linked!==false)add(x.member_id,x.date,'train');
+ for(const x of vips||[])if(x.vip_status==='selected')add(x.vip_member_id,x.ride_date,'vip');
+ for(const x of dice||[])add(x.winner_id,x.ride_date,'dice');
+ const first=Date.parse(until)-56*86400000;
+ const covered=[history,vips,dice].every(Array.isArray);
+ return id=>{
+  const events=[...(days.get(id)||[])].sort(([a],[b])=>b.localeCompare(a));
+  const recent=events.filter(([date])=>Date.parse(date)>=first);
+  const count=kind=>recent.filter(([,kinds])=>kinds.has(kind)).length;
+  return {events,recent:covered?recent.length:null,last:events[0]?.[0]||null,
+   train:Array.isArray(history)?count('train'):null,vip:Array.isArray(vips)?count('vip'):null,dice:Array.isArray(dice)?count('dice'):null};
+ };
+}
+export function compareRewards(a,b){
+ const left=a.rewards,right=b.rewards;
+ if(left?.recent==null||right?.recent==null)return 0;
+ return left.recent-right.recent||(left.last||'').localeCompare(right.last||'');
+}

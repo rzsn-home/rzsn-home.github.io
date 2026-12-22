@@ -71,3 +71,67 @@ export function renderCohortCompare(data={},state={},options={}){
   '<div class="native-cohort-summaries">'+groupCard('A')+groupCard('B')+'</div><details class="native-fold native-cohort-picker"><summary>'+text('Mitglieder auswählen','Select members')+'</summary><div class="native-fold-body"><label>'+text('Suchen','Search')+'<input id="native-cohort-search" type="search" value="'+e(state.query||'')+'" autocomplete="off"></label><div class="native-cohort-list">'+picker+'</div></div></details>'+
   '<p class="native-muted">'+text('Nur bestätigte Werte derselben aktiven IDs. Unbekannte Werte erhöhen weder Zähler noch Nenner; keine automatische Bewertung.','Confirmed values for the same active IDs only. Unknown values affect neither numerator nor denominator; no automatic scoring.')+'</p></section>';
 }
+
+// Preserve blank weeks. Each chart shares a scale between the player and alliance.
+const validValue=n=>Number.isSafeInteger(n)&&n>=0;
+function vsPoints(person){
+ if(!person||person.weekly_points_complete===false||person.days?.length!==6)return null;
+ const values=Array.from({length:6},(_,i)=>person.days.find(d=>d.weekday===i));
+ return values.every(d=>d?.verified===true&&validValue(d.points))?total(values.map(d=>d.points)):null;
+}
+function priorWeek(key){
+ const [year,num]=key.split('-W').map(Number);
+ if(num>1)return year+'-W'+String(num-1).padStart(2,'0');
+ const first=new Date(Date.UTC(year-1,0,1)).getUTCDay();
+ const leap=new Date(Date.UTC(year-1,1,29)).getUTCMonth()===1;
+ return (year-1)+'-W'+(first===4||first===3&&leap?53:52);
+}
+export function playerSeries(id,profile,trends,vs,size=4){
+ const finalWeeks=(vs?.weeks||[]).filter(w=>w.state==='final'&&w.in_game_final!==false);
+ const personal=(profile.weeks||[]).filter(w=>w.state==='final'&&w.weekly_points_complete===true);
+ const stats=profile.stats||[];
+ const keys=[...finalWeeks,...personal,...stats,...(trends?.weeks||[])].map(w=>w.week)
+  .filter(w=>/^\d{4}-W(?:0[1-9]|[1-4]\d|5[0-3])$/.test(w)).sort();
+ if(!keys.length)return [];
+ const weeks=[keys.at(-1)];
+ while(weeks.length<(size===8?8:4))weeks.unshift(priorWeek(weeks[0]));
+ return weeks.map(week=>{
+  const snapshot=trends?.weeks?.find(x=>x.week===week);
+  const result={week};
+  for(const key of ['power','kills','donations_weekly']){
+   const rows=stats.filter(x=>x.week===week&&x.metric===key).sort((a,b)=>String(b.captured_at).localeCompare(String(a.captured_at)));
+   const top=rows[0];
+   const same=!snapshot||snapshot.captured_at===top?.captured_at;
+   const value=top&&same&&(!rows[1]||rows[1].captured_at!==top.captured_at)&&['observed','corrected'].includes(top.quality)&&validValue(top.value)?top.value:null;
+   const metric=snapshot?.metrics?.[key];
+   const n=metric?.verified;
+   result[key]={value,mean:validValue(metric?.total)&&validValue(n)&&n>0?Math.round(metric.total/n):null,n};
+  }
+  const duel=finalWeeks.find(x=>x.week===week);
+  const byId=new Map();
+  for(const p of duel?.members||[])if(p?.id&&!p.former)byId.set(p.id,byId.has(p.id)?null:vsPoints(p));
+  const values=[...byId.values()].filter(validValue);
+  const own=personal.filter(w=>w.week===week);
+  const fallback=own.length===1&&validValue(own[0].weekly_points)?own[0].weekly_points:null;
+  result.vs={value:byId.has(id)?byId.get(id):fallback,mean:values.length?Math.round(total(values)/values.length):null,n:values.length};
+  return result;
+ });
+}
+
+export function playerChart(rows,key,language){
+ const t=(de,en)=>language==='de'?de:en;
+ if(!rows.length)return '<p>'+t('Keine Wochenwerte erfasst.','No weekly records.')+'</p>';
+ const format=n=>validValue(n)?n.toLocaleString(language==='de'?'de-DE':'en-US'):'—';
+ const max=Math.max(1,...rows.flatMap(r=>[r[key].value,r[key].mean]).filter(validValue));
+ const end=rows.at(-1)[key],start=rows[0][key];
+ const delta=validValue(start.value)&&validValue(end.value)?end.value-start.value:null;
+ const bar=(n,cls)=>validValue(n)?'<i class="'+cls+'" style="height:'+Math.max(1,n/max*100)+'%"></i>':'';
+ return '<div class="cc-trend-key"><span>'+t('Spieler','Player')+'</span><span>'+t('Ø Allianz','Alliance avg.')+'</span></div>'+
+  '<div class="cc-chart" aria-hidden="true">'+rows.map(r=>'<div><div>'+bar(r[key].value,'own')+bar(r[key].mean,'avg')+'</div><small>'+r.week.slice(-3)+'</small></div>').join('')+'</div>'+
+  '<div class="cc-trend-summary"><b>'+rows.at(-1).week+' · '+format(end.value)+'</b><span>Ø '+format(end.mean)+' · n='+format(end.n)+'</span></div>'+
+  '<p>Δ '+rows[0].week+' – '+rows.at(-1).week+' · '+(delta===null?'—':(delta>0?'+':delta<0?'−':'')+format(Math.abs(delta)))+'</p>'+
+  '<details><summary>'+t('Wochenwerte und Datenbasis','Weekly values and coverage')+'</summary><p>'+
+  t('Nur bestätigte Werte aktiver Spieler im Schnitt. VS nur mit sechs Tagen. — bedeutet unbekannt.','Average of verified active players only. VS requires six days. — means unknown.')+'</p>'+
+  '<table><thead><tr><th>'+t('Woche','Week')+'</th><th>'+t('Spieler','Player')+'</th><th>Ø</th><th>n</th></tr></thead><tbody>'+
+  rows.map(r=>'<tr><th>'+r.week+'</th><td>'+format(r[key].value)+'</td><td>'+format(r[key].mean)+'</td><td>'+format(r[key].n)+'</td></tr>').join('')+'</tbody></table></details>';
+}

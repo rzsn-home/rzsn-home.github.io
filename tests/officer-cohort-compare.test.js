@@ -26,3 +26,18 @@ test('Cohort view renders accessible A/B choices, member evidence and small-grou
  assert.equal(doc.querySelectorAll('.native-cohort-summary [data-native-member]').length,2);assert.match(doc.body.textContent,/Kleine Gruppe/);
  assert.doesNotMatch(html,/Former|undefined|NaN/);dom.window.close();
 });
+
+test('Player comparison keeps blank ISO weeks, confirmed zeroes and independent sample sizes',async()=>{
+ const {playerSeries}=await import('../assets/officer-cohort-compare.js');
+ const week='2027-W01',profile={stats:[{week,captured_at:'d',metric:'power',quality:'observed',value:0}]};
+ const trends={weeks:[{week,captured_at:'d',metrics:{power:{total:150,verified:2}}}]};
+ const days=Array.from({length:6},(_,weekday)=>({weekday,verified:true,points:0}));
+ const vs={weeks:[{state:'final',week,members:[{id:'p',days},{id:'q',days:days.slice(1)}]}]};
+ const rows=playerSeries('p',profile,trends,vs,8);
+ assert.equal(rows.length,8);assert.equal(rows.at(-2).week,'2026-W53');
+ assert.equal(rows.at(-2).power.value,null);
+ assert.deepEqual(rows.at(-1).power,{value:0,mean:75,n:2});
+ assert.deepEqual(rows.at(-1).vs,{value:0,mean:0,n:1});
+ vs.weeks[0].members.push({id:'p',days});
+ assert.equal(playerSeries('p',profile,trends,vs).at(-1).vs.value,null);
+});

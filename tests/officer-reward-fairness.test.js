@@ -19,3 +19,18 @@ test('Reward fairness renders thin history honestly with member evidence links',
  assert.match(doc.body.textContent,/keine belastbare Fairnesswertung/);assert.equal(doc.querySelectorAll('[data-native-member]').length,2);
  assert.doesNotMatch(html,/Former|undefined|NaN/);dom.window.close();
 });
+
+test('Reward days deduplicate a dice ride and exclude planned, current and future rewards',async()=>{
+ const {rewardDays,compareRewards}=await import('../assets/officer-reward-fairness.js');
+ const date='2026-12-11',until='2026-12-22';
+ const history=[{date,status:'completed',member_id:'a'},{date:'2026-12-12',status:'planned',member_id:'a'}];
+ const vips=[date,'2026-12-13',until,'2026-12-24'].map(ride_date=>({ride_date,vip_status:'selected',vip_member_id:'a'}));
+ const dice=[{ride_date:date,winner_id:'a'}];
+ const ledger=rewardDays({history,vips,dice,until});
+ assert.equal(ledger('a').recent,2);assert.equal(ledger('a').events[1][1].size,3);
+ assert.equal(ledger('b').recent,0);
+ assert.ok(compareRewards({rewards:ledger('b')},{rewards:ledger('a')})<0);
+ const missing=rewardDays({history,vips,until})('a');
+ assert.equal(missing.recent,null);assert.equal(missing.dice,null);
+ assert.equal(compareRewards({rewards:missing},{rewards:ledger('a')}),0);
+});

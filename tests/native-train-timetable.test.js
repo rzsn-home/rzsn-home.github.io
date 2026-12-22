@@ -625,3 +625,11 @@ test('save and read back a VIP per slot, never claim an unverified write',async(
  assert.equal((html.match(/data-save-train-vip=/g)||[]).length,2);
  assert.ok(!trainTimetableHtml({model,today:date},'en').includes('data-save-train-vip'));
 });
+
+test('Earlier reward days break Members Day ties, same day VIPs stay outside the pool',()=>{
+ const today='2026-12-22',members=['A','B','C'].map(id=>({id,name:id,rank:'R3',status:'active'}));
+ const vipHistory=[{vip_member_id:'C',ride_date:today,vip_status:'selected'}];
+ const model=buildTrainTimetable({today,rows:[],members,vipHistory,diceResults:[{winner_id:'A',ride_date:'2026-12-11'}]});
+ assert.deepEqual(model.recommendations.items.map(x=>x.id),['B','A']);
+ assert.equal(model.vipOptions[0].id,'B');
+});
