@@ -203,6 +203,165 @@ const WEEKLY_FALLBACK_TRANSLATIONS={
  fil:{'bestätigt':'kumpirmado','Aufgenommen nach Reset':'Nakuha pagkatapos ng reset','Keine rechtzeitige Tagesaufnahme vor Duellende. Nur der spätere Wochenrang; keine Tageswerte und kein finales Duell-Ergebnis.':'Walang napapanahong arawang pagrekord bago matapos ang duel. Ang ipinapakita lang ay ang susunod na weekly ranking, walang arawang score at walang pinal na resulta ng duel.'}
 };
 for(const [lang,rows] of Object.entries(WEEKLY_FALLBACK_TRANSLATIONS))Object.assign(TRANSLATION_ROWS[lang],rows);
+const dutyLabels={
+ "de": [
+  "Plan abweichend",
+  "Abwesend",
+  "Nur Plan",
+  "VIP offen",
+  "Dein Dienst",
+  "Aktualisieren",
+  "Abruf",
+  "Tabelle nicht erreichbar, Datenbankstand angezeigt"
+ ],
+ "en": [
+  "Plan differs",
+  "Absent",
+  "Plan only",
+  "VIP open",
+  "Your duty",
+  "Refresh",
+  "Fetched",
+  "Sheet offline, showing database records"
+ ],
+ "uk": [
+  "План відрізняється",
+  "Відсутній",
+  "Лише план",
+  "VIP вільний",
+  "Ваше чергування",
+  "Оновити",
+  "Отримано",
+  "Таблиця недоступна, показано дані бази"
+ ],
+ "ja": [
+  "予定と異なります",
+  "不在",
+  "予定のみ",
+  "VIP未定",
+  "担当日",
+  "更新",
+  "取得時刻",
+  "表に接続できないためデータベースを表示中"
+ ],
+ "fr": [
+  "Plan différent",
+  "Indisponible",
+  "Prévu",
+  "VIP à choisir",
+  "Votre tour",
+  "Actualiser",
+  "Reçu",
+  "Feuille indisponible, données de la base affichées"
+ ],
+ "it": [
+  "Piano diverso",
+  "Assente",
+  "Solo piano",
+  "VIP da scegliere",
+  "Il tuo turno",
+  "Aggiorna",
+  "Ricevuto",
+  "Foglio non disponibile, dati del database"
+ ],
+ "id": [
+  "Jadwal berbeda",
+  "Absen",
+  "Rencana saja",
+  "VIP kosong",
+  "Giliran Anda",
+  "Muat ulang",
+  "Diambil",
+  "Lembar tidak tersedia, menampilkan data basis data"
+ ],
+ "ar": [
+  "الخطة مختلفة",
+  "غائب",
+  "مخطط فقط",
+  "VIP شاغر",
+  "دورك",
+  "تحديث",
+  "تم الجلب",
+  "الجدول غير متاح، تُعرض بيانات القاعدة"
+ ],
+ "ko": [
+  "계획과 다름",
+  "부재중",
+  "계획만",
+  "VIP 미정",
+  "내 당번",
+  "새로고침",
+  "조회 시간",
+  "시트 연결 실패, 데이터베이스 표시 중"
+ ],
+ "sv": [
+  "Planen avviker",
+  "Frånvarande",
+  "Endast plan",
+  "VIP ledig",
+  "Din tur",
+  "Uppdatera",
+  "Hämtat",
+  "Kalkylbladet är otillgängligt, visar databasvärden"
+ ],
+ "pt": [
+  "Plano diferente",
+  "Ausente",
+  "Só plano",
+  "VIP em aberto",
+  "Seu turno",
+  "Atualizar",
+  "Recebido",
+  "Planilha indisponível, mostrando dados do banco"
+ ],
+ "nl": [
+  "Planning wijkt af",
+  "Afwezig",
+  "Alleen gepland",
+  "VIP vrij",
+  "Jouw beurt",
+  "Vernieuwen",
+  "Opgehaald",
+  "Blad niet beschikbaar, databasegegevens getoond"
+ ],
+ "th": [
+  "แผนต่างกัน",
+  "ไม่อยู่",
+  "เฉพาะแผน",
+  "VIP ว่าง",
+  "เวรของคุณ",
+  "รีเฟรช",
+  "ดึงข้อมูล",
+  "ชีตไม่พร้อม แสดงข้อมูลจากฐานข้อมูล"
+ ],
+ "km": [
+  "ផែនការខុសគ្នា",
+  "អវត្តមាន",
+  "តែផែនការ",
+  "VIP ទំនេរ",
+  "វេនអ្នក",
+  "ផ្ទុកឡើងវិញ",
+  "បានទាញយក",
+  "មិនអាចបើកតារាង បង្ហាញទិន្នន័យពីមូលដ្ឋាន"
+ ],
+ "fil": [
+  "Iba ang plano",
+  "Wala",
+  "Plano lang",
+  "Bakante ang VIP",
+  "Turno mo",
+  "I-refresh",
+  "Kinuha",
+  "Hindi mabuksan ang sheet, datos mula sa database"
+ ]
+};
+for(const [lang,labels] of Object.entries(dutyLabels)){
+ if(lang==='de')continue;
+ labels.forEach((value,i)=>{
+  TRANSLATION_ROWS[lang][dutyLabels.de[i]]=value;
+  TRANSLATION_ROWS[lang][dutyLabels.en[i]]=value;
+ });
+}
 export const OFFICER_TEXT=TRANSLATION_ROWS;
 // Authored VIP UI only; keep member names, IDs and backend errors out of translation.
 const TRAIN_VIP_TERMS={

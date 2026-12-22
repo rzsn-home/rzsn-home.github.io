@@ -3,7 +3,7 @@
  * enrichment: original member-safe guide graphics · nav: N9 edge header + mobile bottom tabs · footer: Ft2
  * contrast: pass · mobile: pass 320/375/414/768 · slop: pass
  */
-@import url('./tokens.css?v=2026.12.22-duty.7');
+@import url('./tokens.css?v=2026.12.22-command.1');
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
 html{scroll-padding-block:1rem 6rem}
@@ -2567,3 +2567,163 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
  #native-train-body .rz-second .native-duty-recommendation button{max-width:95px;padding:6px}
  #native-train-body .rz-expanded{padding:11px}
 }
+
+/* Officer workspace. Keep member pages and login independent. */
+html[data-officer-mode=true]:has(.cc-workspace) :is(.main-nav,.site-footer){display:none}
+html[data-officer-mode=true]:has(.cc-workspace) #main{padding:0;margin:0 auto;width:min(100%,1500px);max-width:1500px}
+#native-officer-root .cc-workspace{
+ --cc-border:1px solid var(--color-rule-soft);
+ display:grid;grid-template-columns:12rem minmax(0,1fr);grid-template-rows:auto auto 1fr;
+ column-gap:1.2rem;align-items:start;max-width:none;width:100%;margin:0;padding:12px 18px;
+ color:var(--color-ink);background:var(--color-paper);box-shadow:none;border:0;overflow:visible
+}
+#native-officer-root .cc-workspace>*{min-width:0}
+.cc-workspace .native-admin-content,.cc-workspace .native-hub-return,.cc-workspace .native-admin-subnav{grid-column:2}
+#native-officer-root .cc-workspace .native-officer-strip{
+ grid-column:1/-1;display:flex;flex-flow:row nowrap;align-items:center;gap:12px;
+ margin:0 0 12px;padding:0 0 8px;min-height:0;border-bottom:var(--cc-border);position:relative;z-index:16
+}
+.cc-workspace .native-officer-strip :is(.native-return-link,.cc-find,.cc-account summary){
+ display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;
+ font-size:.9rem;line-height:1.15;padding:6px 10px;width:auto;background:none;color:var(--color-ink);
+ border:0;box-shadow:none;margin:0;text-shadow:none;cursor:pointer;min-width:0;text-transform:none
+}
+.cc-workspace .native-officer-strip .cc-find{margin-inline-start:auto;color:var(--color-action)}
+.cc-workspace .cc-find svg{width:18px;height:18px}
+.cc-workspace .cc-account{position:relative;padding:0;margin:0;border:0;background:none;min-width:0;max-width:38%}
+.cc-workspace .cc-account summary::after{content:'▾';color:var(--color-accent)}
+.cc-workspace .cc-account:not([open]) .native-officer-controls{display:none}
+.cc-workspace .cc-account[open] .native-officer-controls{position:absolute;inset-inline-end:0;top:100%;background:var(--color-panel);padding:12px;border:var(--cc-border);border-radius:12px;box-shadow:0 12px 30px #0004;display:grid;grid-template-columns:1fr;width:min(260px,86vw)}
+#native-officer-root .cc-workspace .native-admin-nav{
+ grid-column:1;grid-row:2/6;position:sticky;top:5rem;display:grid;grid-template-columns:1fr;
+ gap:5px;margin:0;padding:6px;background:var(--color-panel);border:var(--cc-border);border-radius:14px;box-shadow:none;z-index:12
+}
+#native-officer-root .cc-workspace .native-admin-nav .native-primary-tab{
+ display:flex;align-items:center;justify-content:flex-start;flex-direction:row;gap:10px;
+ padding:10px 12px;min-height:48px;min-width:0;font:600 .94rem/1.2 var(--font-body);
+ color:var(--color-muted);text-shadow:none;background:transparent;border:0;box-shadow:none;
+ border-radius:9px;text-transform:none;letter-spacing:normal
+}
+#native-officer-root .cc-workspace .native-admin-nav .native-primary-tab[aria-current]{
+ background:var(--color-accent);color:var(--color-accent-ink)
+}
+#native-officer-root .cc-workspace .native-admin-nav svg{margin:0;width:21px;height:21px;color:inherit}
+#native-officer-root .cc-workspace .native-admin-subnav{
+ display:flex;flex-wrap:wrap;position:relative;align-items:center;gap:4px;padding:0;margin:0 0 10px;
+ border:0;border-bottom:var(--cc-border);background:none;box-shadow:none;overflow:auto;scrollbar-width:thin
+}
+#native-officer-root .cc-workspace .native-admin-subnav button{
+ flex:0 0 auto;min-height:44px;width:auto;padding:7px 10px;margin:0;
+ color:var(--color-muted);background:none;border:0;border-bottom:3px solid transparent;
+ border-radius:0;text-shadow:none;box-shadow:none;font:600 .9rem/1.25 var(--font-body);letter-spacing:0;text-transform:none
+}
+#native-officer-root .cc-workspace .native-admin-subnav button[aria-current]{
+ border-color:var(--color-accent);color:var(--color-accent)
+}
+.cc-workspace .native-admin-content{min-width:0;width:100%;padding:0}
+.cc-workspace :is(.cc-notice,.cc-ride,.cc-rewards){display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.cc-workspace .cc-notice{justify-content:space-between;border-inline-start:4px solid var(--color-accent);padding:10px 12px;background:var(--color-panel);color:var(--color-ink);margin-bottom:10px}
+.cc-workspace .cc-notice button{flex:none;width:auto}
+.cc-workspace .cc-rides{display:grid;gap:5px;margin-block:8px;min-width:0}
+.cc-workspace .cc-ride{display:grid;grid-template-columns:auto 1fr 1fr;text-align:start;padding:9px 11px;background:var(--color-paper);border-radius:8px;color:var(--color-ink);font:600 .93rem/1.35 var(--font-body)}
+.cc-workspace .cc-ride b,.cc-workspace .cc-ride em,.cc-workspace .cc-open{color:var(--color-accent);font-style:normal}
+.cc-workspace .cc-ride em{display:block;font-size:.84rem}
+.cc-workspace .cc-vip{border-inline-start:var(--cc-border);padding-inline-start:10px}
+.cc-workspace .cc-rewards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
+.cc-workspace .cc-rewards div{padding:10px;background:var(--color-panel);color:var(--color-muted);border-radius:9px;font-size:.9rem}
+.cc-workspace .cc-rewards b{display:block;color:var(--color-ink);margin-top:4px}
+#native-officer-root .cc-workspace .native-dashboard-microstats .cc-refresh{background:none;color:var(--color-action);box-shadow:none;border:none;padding:4px 8px;font-size:.88rem;text-shadow:none;min-height:44px;width:auto}
+#native-officer-root .cc-workspace .native-command-train-line{grid-template-columns:minmax(0,1fr) auto}
+#native-officer-root .cc-workspace .native-command-train-text{width:100%;min-width:0;flex:1}
+.cc-workspace .cc-offline:empty{display:none}
+.cc-workspace :is(button,a,summary,input,select):focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+@media(hover:hover){
+ #native-officer-root .cc-workspace :is(.native-primary-tab,.native-admin-subnav button,.cc-find):hover{background:var(--color-raised);color:var(--color-ink)}
+}
+@media(max-width:959px){
+ html[data-officer-mode=true]:has(.cc-workspace) body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ html[data-officer-mode=true]:has(.cc-workspace) .site-header{position:static;min-height:44px;padding:2px 10px;margin:0}
+ #native-officer-root .cc-workspace{display:block;padding:0 10px 24px}
+ #native-officer-root .cc-workspace .native-officer-strip{gap:4px;padding:0;margin:0 0 4px;justify-content:space-between}
+ #native-officer-root .cc-workspace .native-officer-strip :is(.cc-find,.native-return-link,.cc-account summary){font-size:.82rem;padding:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:38px;min-height:44px}
+ #native-officer-root .cc-workspace .native-officer-strip .cc-find{margin:auto}
+ .cc-workspace .cc-find svg{display:none}
+ #native-officer-root .cc-workspace .native-admin-nav{
+  position:fixed;inset:auto 0 0;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+  padding:5px max(4px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+  border-radius:14px 14px 0 0;box-shadow:0 -4px 20px #0002;z-index:25
+ }
+ #native-officer-root .cc-workspace .native-admin-nav .native-primary-tab{
+  flex-direction:column;gap:4px;justify-content:center;min-height:54px;padding:4px 1px;font-size:clamp(.72rem,3.2vw,.86rem)
+ }
+ #native-officer-root .cc-workspace .native-admin-nav .native-primary-tab span{font-size:inherit;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+ #native-officer-root .cc-workspace .native-admin-subnav{flex-wrap:nowrap;overflow-x:auto;margin-bottom:6px;max-width:100%;scrollbar-width:none;scroll-snap-type:x proximity}
+ #native-officer-root .cc-workspace .native-admin-subnav button{scroll-snap-align:center;white-space:nowrap}
+ #native-officer-root .cc-workspace :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),select,textarea){font-size:16px;min-height:44px}
+ #native-officer-root .cc-workspace :is(button,summary){min-height:44px}
+ #native-officer-root .cc-workspace .native-command-train-line{display:grid;grid-template-columns:minmax(0,1fr)}
+ #native-officer-root .cc-workspace .native-command-train-line>button{width:100%}
+ .cc-workspace .cc-rewards{gap:4px}
+ .cc-workspace .cc-rewards div{font-size:.8rem;padding:8px 4px}
+ .cc-workspace .cc-ride{gap:6px;font-size:.88rem;padding:8px}
+ .cc-workspace .cc-vip{padding-inline-start:6px}
+ .cc-workspace .cc-notice{flex-wrap:wrap}
+}
+/* In the signed-in workspace only, replace the fixed member bar. */
+html[data-officer-mode=true]:has(.cc-workspace) body .main-nav{display:none!important}
+html[data-officer-mode=true]:has(.cc-workspace) body .site-header{padding-block:0;min-height:44px;height:auto;max-width:1500px;margin:auto}
+html[data-officer-mode=true]:has(.cc-workspace) .site-header .header-controls{height:auto;min-height:44px;padding:0;gap:6px;flex-wrap:nowrap}
+html[data-officer-mode=true]:has(.cc-workspace) .site-header .brand{min-height:44px;height:44px}
+#native-officer-root .cc-workspace .native-command-header{display:flex;align-items:center;justify-content:space-between;flex-flow:row wrap;gap:4px;padding-block:0}
+#native-officer-root .cc-workspace .native-dashboard-microstats{width:auto;gap:4px;flex:0 1 auto}
+#native-officer-root .cc-workspace .native-dashboard{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#native-officer-root .cc-workspace .native-dashboard-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#native-officer-root .cc-workspace .native-dashboard-quick button{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:.86rem;padding:6px 3px}
+#native-officer-root .cc-workspace .native-hub-return{margin:0 0 6px;padding:0;min-height:44px;display:flex;align-items:center}
+#native-officer-root .cc-workspace .native-hub-return button{width:auto;font-size:.85rem;min-height:44px;padding:5px}
+#native-officer-root .cc-workspace .native-hub-return span{min-width:0;overflow-wrap:anywhere}
+#native-officer-root .cc-workspace .native-dashboard-quick b{margin:0 3px}
+#native-officer-root .cc-workspace .cc-driver>span{display:inline;color:inherit;font:inherit;white-space:normal;overflow-wrap:anywhere}
+#native-officer-root .cc-workspace .native-command-train-line>button{background:var(--color-accent);color:var(--color-accent-ink);box-shadow:none;text-shadow:none;border:0;border-radius:9px;min-height:44px}
+#native-officer-root .cc-workspace :is(.native-command-today,.native-hub-section,.native-dashboard-mini-tile,.native-command-tasks,.native-profile-header,.native-review-search-head){background:var(--color-panel);color:var(--color-ink);border:var(--cc-border);border-radius:12px;box-shadow:none}
+#native-officer-root .cc-workspace :is(.native-command-today,.native-dashboard-mini-tile,.native-profile-header) :is(small,.native-muted){color:var(--color-muted)}
+#native-officer-root .cc-workspace .cc-ride b{color:var(--color-accent)}
+#native-officer-root .cc-workspace :is(.native-review-search-head,.native-vs-week-toolbar){padding:8px 12px}
+#native-officer-root .cc-workspace :is(input[type=search],input[type=date],select){min-height:44px}
+#native-officer-root .cc-workspace label:has(>input[type=checkbox]){min-height:44px}
+#native-officer-root .cc-workspace .cc-collapse{display:none}
+@media(min-width:960px){
+ #native-officer-root .cc-workspace .cc-collapse{display:block;color:var(--color-muted);background:none;border:0;box-shadow:none;text-shadow:none;min-height:42px}
+ #native-officer-root .cc-workspace.cc-compact{grid-template-columns:4.25rem minmax(0,1fr)}
+ #native-officer-root .cc-workspace.cc-compact .native-admin-nav button{justify-content:center;padding-inline:0}
+ #native-officer-root .cc-workspace.cc-compact .native-admin-nav .native-primary-tab span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ #native-officer-root .cc-workspace .native-dashboard{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+ #native-officer-root .cc-workspace .native-dashboard>*{grid-column:1/-1}
+ #native-officer-root .cc-workspace .native-dashboard .native-command-today{grid-column:1;grid-row:span 2}
+ #native-officer-root .cc-workspace .native-dashboard :is(.native-dashboard-signal-tiles,.native-command-tasks){grid-column:2}
+ #native-officer-root .cc-workspace .native-command-train-line{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:959px){
+ #native-officer-root .cc-workspace .native-command-header h2{font-size:1.3rem}
+ #native-officer-root .cc-workspace .native-dashboard-quick button{font-size:.77rem}
+ #native-officer-root .cc-workspace .native-dashboard-microstats .cc-refresh{padding-inline:3px;font-size:.8rem}
+ #native-officer-root .cc-workspace .native-dashboard-microstats span{font-size:.8rem}
+ #native-officer-root .cc-workspace .native-hub-return span{display:none}
+}
+
+html[data-officer-mode=true]:has(.cc-workspace) .header-controls #menu{margin:0}
+#native-officer-root .cc-workspace .native-dashboard .native-impact-warnings{grid-column:1/-1}
+@media(min-width:960px){
+ #native-officer-root .cc-workspace .native-dashboard{grid-auto-flow:row dense}
+ #native-officer-root .cc-workspace .native-dashboard .native-dashboard-signal-tiles{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+ #native-officer-root .cc-workspace .native-dashboard .native-dashboard-quick{grid-column:2;grid-template-columns:1fr 1fr}
+}
+@media(max-width:959px){
+ #native-officer-root .cc-workspace .native-admin-subnav{margin-bottom:4px}
+ #native-officer-root .cc-workspace .native-hub-return{margin:0 0 4px;justify-content:start}
+}
+
+#native-officer-root .cc-workspace input[type=file]{min-height:44px;max-width:100%}
+#native-officer-root .cc-workspace input::file-selector-button{min-height:44px}
+html[data-officer-mode=true]:has(.cc-workspace) .site-header:has(#menu[open]){position:relative;z-index:40}
+html[data-theme=light] #native-officer-root .cc-workspace .cc-ride :is(b,em,.cc-open){color:#714200}

@@ -120,3 +120,46 @@ test('Train concurrent conflict keeps inputs and offers explicit reload',async t
  form.querySelector('[data-native-form-reload]').click();
  await until(()=>!q('#native-train-save'));
 });
+
+test('Officer workspace keeps valid sources, both VIPs and section context during partial outages',async t=>{
+ const dom=new JSDOM('<main id="mount" lang="de"></main>',{url:'https://lunas-empire.github.io/#admin'});
+ const priorWindow=globalThis.window,priorFetch=globalThis.fetch;
+ globalThis.window=dom.window;
+ const mount=dom.window.document.querySelector('#mount'),q=sel=>mount.querySelector(sel);
+ t.after(()=>{clearOfficer();globalThis.window=priorWindow;globalThis.fetch=priorFetch;dom.window.close()});
+ const until=async fn=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,5))}assert.ok(fn())};
+ const today='2026-12-22',calls=[];
+ let fail='train-manager';
+ globalThis.fetch=async url=>{
+  const key=new URL(url).pathname.split('/').at(-1);calls.push(key);
+  if(key===fail)return Response.json({error:'Simulated failure'},{status:503});
+  return Response.json(({
+   'native-login':{token:'test',role:'R4',name:'Officer'},
+   overview:{active:91,reviews:0},operations:{tasks:[],events:[],warnings:[]},
+   'officer-alerts':{vs:{confirmed_repeated_low:0}},
+   'train-manager':{today,calendar:[],train_slots:2,history:[],vip_slots:2,
+    vip_passengers:[1,2].map(slot=>({ride_date:today,slot,vip_member_id:'id'+slot,vip_name:'VIP'+slot}))},
+   members:[],reviews:[],'identity-options':[],'train-dice':[],'vs-intelligence':{weeks:[]}
+  })[key]||{weeks:[],items:[]});
+ };
+ initNativeAdmin(mount);await renderNativeAdmin(mount);
+ q('[name=code]').value='test1234';q('form').dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));
+ await until(()=>q('.cc-notice'));
+ assert.match(q('.native-dashboard-microstats').textContent,/91/);
+ assert.equal(q('.cc-ride'),null);
+ assert.equal(q('.native-impact-warnings'),null);
+ fail='operations';q('.cc-notice button').click();
+ await until(()=>q('.cc-ride'));
+ assert.deepEqual([...mount.querySelectorAll('.cc-vip')].map(e=>e.textContent),['VIP · VIP1','VIP · VIP2']);
+ assert.ok(q('.cc-notice'));
+ q('.cc-collapse').click();assert.ok(q('.cc-compact'));
+ q('[data-officer-tab=members]').click();await until(()=>q('#native-member-search'));
+ q('[data-officer-tab=diplomacy]').click();
+ assert.ok(q('.native-admin-nav [data-officer-tab=members][aria-current]'));
+ fail='event-insights';q('[data-officer-tab=vs]').click();await until(()=>q('#native-vs-body'));
+ q('[data-officer-tab=weeklyReport]').click();await until(()=>q('#native-weekly-report-text'));
+ assert.match(q('#native-weekly-report-text').textContent,/Events/);
+ q('[data-officer-tab=more]').click();q('[data-officer-tab=reviews]').click();
+ await until(()=>q('#review-search-native'));
+ assert.ok(!calls.includes('profile-captures'));
+});
