@@ -3,7 +3,7 @@ import {ALLIANCE_CONFIG} from './config.js';
 import {icon} from './icons.js';
 import {localizeOfficerTree,officerLanguage,officerLocale,translateOfficerText} from './native-admin-i18n.js';
 import {buildOfficerActions} from './officer-cockpit.js';
-import {renderActionCenter,buildActionCenter} from './officer-action-center.js';
+import {renderActionCenter,buildActionCenter,renderMemberSignals} from './officer-action-center.js';
 import {renderAllianceTrends} from './officer-alliance-trends.js';
 import {renderCohortCompare} from './officer-cohort-compare.js';
 import {renderReadiness} from './officer-readiness.js';
@@ -12,7 +12,7 @@ import {renderRewardFairness} from './officer-reward-fairness.js';
 import {buildWeeklyReport} from './officer-weekly-report.js';
 import {renderWeekLeaders} from './officer-week-leaders.js';
 import {renderOperationsCalendar} from './officer-operations-calendar.js';
-import {renderDataQuality} from './officer-data-quality.js';
+import {renderDataQuality,captureStatus} from './officer-data-quality.js';
 import {createStatEvidenceViewer} from './native-stat-evidence.js';
 import {renderEvidenceRow} from './native-evidence-row.js';
 import {renderVsOverview,renderVsLongTermReport,renderVsHistory,buildVsLongTermReport,vsLongTermReportText,derivedVsWeekTotal,enrichVsWeeks} from './native-vs-overview.js';
@@ -116,8 +116,15 @@ function nav(documentRef){
   '<button type="button" class="native-primary-tab native-more-tab" data-officer-tab="more" '+(parent==='more'?'aria-current="page"':'')+'>'+icon('guides','native-tab-icon')+'<span>'+e(display(4,'Mehr'))+'</span></button>'+
   '<button class="cc-collapse" type="button" aria-expanded="'+(!cache.compact)+'" aria-label="'+(de?'Navigation umschalten':'Toggle navigation')+'">'+(cache.compact?'»':'«')+'</button></nav>'+
   (sectionPanels[parent]?'<nav class="native-admin-subnav" aria-label="Unterbereiche">'+
+   '<select class="cc-section-picker" aria-label="'+(de?'Bereich wechseln':'Change section')+'">'+
+   sectionPanels[parent].map(([key,label])=>'<option value="'+key+'" '+(panel===key?'selected':'')+'>'+e(key==='duelLeague'?duelCopy(language).title||label:label)+'</option>').join('')+'</select>'+
    sectionPanels[parent].map(pair=>navButton(pair,'',language)).join('')+
    '</nav>':'');
+}
+function scrollOfficerTop(mount){
+ const win=mount.ownerDocument.defaultView;
+ if(win?.matchMedia?.('(max-width:959px)').matches)win.scrollTo({top:0,behavior:'instant'});
+ else mount.scrollIntoView?.({block:'start',behavior:'auto'});
 }
 function moreHub(){
  return '<div class="native-more-hub" aria-label="Weitere Verwaltung">'+
@@ -237,7 +244,7 @@ async function view(mount,{registrySnapshot=null}={}){
      }).join('');
      return '<div class="cc-rides">'+line+'</div>'+(duty?'<small>'+word('Dein Dienst','Your duty')+' · '+e(duty.date)+'</small>':'');
     };
-    const urgent=actions.filter(item=>!['train-today','vs-open','donations-open'].includes(item.action)).slice(0,2);
+    const urgent=actions.filter(item=>!['train-today','vs-open','donations-open','tasks-open'].includes(item.action)).slice(0,2);
    const actionPill=(key,label,count)=>'<button type="button" class="native-dashboard-quick-link" data-native-action="'+key+'">'+
      e(label)+(count!==undefined?'<b>'+e(count)+'</b>':'')+'</button>';
    const summaryTile=(key,label,value,sub,shade)=>'<button type="button" class="native-dashboard-mini-tile '+shade+
@@ -393,14 +400,15 @@ async function view(mount,{registrySnapshot=null}={}){
     cache.members=list;cache.archivedTrains=trains;
     cache.membersArchive=await formerArchiveFromTrain(trains,list);cache.archivedTrains=trains;
     cache.membersArchiveAvailable=Boolean(trains);
-   target.innerHTML='<div class="native-row"><h2>Allianzmitglieder</h2><div class="native-row-actions"><button type="button" data-native-cohort-open>Gruppen vergleichen</button><input id="native-member-search" type="search" placeholder="Spieler suchen" autocomplete="off"></div></div>'+
+   target.innerHTML='<div class="native-row"><h2>Allianzmitglieder</h2><div class="native-row-actions"><button type="button" data-native-cohort-open>Gruppen vergleichen</button><input id="native-member-search" type="search" aria-label="Spieler suchen" placeholder="Spieler suchen" autocomplete="off"></div></div>'+
     '<p class="native-muted">Nach Rang sortiert. Spieler antippen: Profil, Messwerte, Wochenverlauf, Erfolge und Zug-Historie.</p><p class="native-muted">'+(officerLanguage(target.ownerDocument)==='de'?'Spieler öffnen → LW Import.':'Open player → LW Import.')+'</p><div id="native-cohort-compare"></div><div id="native-member-list"></div>';
    target.querySelector('#native-member-search').value=cache.memberQuery||'';
    renderMembers(target,cache.memberQuery||'');if(cache.cohortOpen)cohortView(target);
   }else if(panel==='vs'){
-   const source=await officerSources(target,[['vs-intelligence','VS','VS'],['overview','Übersicht','Overview']]);
+   const source=await officerSources(target,[['vs-intelligence','VS','VS'],['overview','Übersicht','Overview'],
+    ['operations','Abwesenheiten','Absences'],['donations-intelligence','Spenden','Donations']]);
    if(!source)return;
-   const [data,summary]=source.values;
+   const [data,summary,operations,gifts]=source.values;cache.ops=operations;cache.vsGifts=gifts;
    if(!data){target.innerHTML=source.notice;return}
    cache.vs=enrichVsWeeks(data);cache.overview=summary;
    target.innerHTML='<div class="native-vs-week-toolbar"><label>'+(officerLanguage(target.ownerDocument)==='de'?'Woche':'Week')+
@@ -474,8 +482,13 @@ async function view(mount,{registrySnapshot=null}={}){
    target.innerHTML='<div class="native-row"><h2>'+({tasks:'Admin-Aufgaben',absences:'Abwesenheiten & Vertretung',events:'Allianz-Events'}[panel])+'</h2><button data-native-new="'+panel+'">+ Eintragen</button></div>'+renderImpactWarnings(cache.ops.warnings||[],officerLanguage(target.ownerDocument))+'<div id="native-form"></div><div id="native-records"></div>';
    renderRecords(target);
   }else if(panel==='dataQuality'){
-   [cache.dataQuality,cache.ops]=await Promise.all([request('/api/data-quality'),request('/api/operations')]);
-   target.innerHTML='<div class="native-row"><h2>Datenqualität</h2><button data-native-refresh>Aktualisieren</button></div><div id="native-data-quality-body">'+renderDataQuality(cache.dataQuality,cache.ops,{language:officerLanguage(target.ownerDocument),esc:e,numberText})+'</div>';
+   const sources=await officerSources(target,[['data-quality','Datenqualität','Data quality'],['operations','Mitglieder','Members'],
+    ['alliance-trends','Profile','Profiles'],['vs-intelligence','VS','VS']]);
+   if(!sources)return;
+   const [quality,ops,trends,vs]=sources.values;
+   if(!quality){target.innerHTML=sources.notice;return}
+   cache.dataQuality=quality;cache.ops=ops;
+   target.innerHTML='<div class="native-row"><h2>Datenqualität</h2><button data-native-refresh>Aktualisieren</button></div><div id="native-data-quality-body">'+sources.notice+captureStatus(quality,trends,vs,{language:officerLanguage(target.ownerDocument),esc:e})+renderDataQuality(quality,ops||{},{language:officerLanguage(target.ownerDocument),esc:e,numberText})+'</div>';
   }
  }catch(err){target.innerHTML='<p class="native-error" role="alert">'+e(err.message)+'</p><button data-native-refresh>Erneut laden</button>'}
 }
@@ -1427,7 +1440,7 @@ function renderDonations(target,query=null,focusSelector=''){
   '<div class="native-vs-heading"><div><h3>Wochenauswertung '+e(week.week)+'</h3>'+
    '<p class="native-muted">Alle Spendenwerte beziehen sich auf diesen Datenstand.</p></div>'+
    '<span class="native-donation-goal">Ziel '+numberText(minimum)+'</span></div>'+
-  '<div class="native-vs-kpis native-donation-tiles">'+tile('Zielquote',rate===null?'—':rate+'%','Von '+week.verified+' bestätigten Werten','verified')+
+  '<div class="native-vs-kpis native-donation-tiles">'+tile('Zielquote',rate===null?'—':rate+'%','Von '+(week.verified??'—')+' bestätigten Werten','verified')+
    tile('Ziel erreicht',week.met,'Bestätigte Spieler','met')+
    tile('Unter Ziel',week.below,'Spieler anzeigen','below',true)+
    tile('Unbekannt',week.unknown,'Nicht als 0 gewertet','unknown')+'</div>'+
@@ -1519,7 +1532,9 @@ function renderVs(target){
   '<details class="native-fold native-vs-single-insight"><summary>'+(enUi?'Notes & data basis':'Hinweise & Datenbasis')+' <b>'+notices.length+'</b></summary><div class="native-fold-body">'+
    (notices.length?'<ul>'+notices.map(note=>'<li>'+e(note)+'</li>').join('')+'</ul>':'')+
    '<p class="native-muted">'+(enUi?'One member can contribute six below-goal days. Scope: ':'Ein Spieler kann sechs Unterschreitungen beitragen. Umfang: ')+e(week.scopeMembers??'?')+(enUi?' unique IDs. Raw rows: ':' eindeutige IDs. Originalzeilen: ')+e(week.rawPlayerDays??'?')+(enUi?'; unlinked rows: ':'; davon ohne ID: ')+e(week.unresolvedPlayerDays??'?')+'</p></div></details>'+
-  layout.dayTiles+layout.fallbackHtml+renderActionCenter(cache.vs.weeks,cache.ops,{range:['2','4','8'].includes(cache.vsReportRange)?cache.vsReportRange:'8',language:officerLanguage(target.ownerDocument),esc:e,numberText})+renderVsHistory(cache.vs.weeks,week.week,{language:officerLanguage(target.ownerDocument),esc:e,numberText})+
+  layout.dayTiles+layout.fallbackHtml+
+  renderMemberSignals(cache.vs.weeks,cache.vsGifts,cache.ops,week.week,{language:officerLanguage(target.ownerDocument),esc:e,windowSize:cache.signalRange||4})+
+  renderActionCenter(cache.vs.weeks.filter(w=>w.week<=week.week),cache.ops,{range:['2','4','8'].includes(cache.vsReportRange)?cache.vsReportRange:'8',language:officerLanguage(target.ownerDocument),esc:e,numberText})+renderVsHistory(cache.vs.weeks,week.week,{language:officerLanguage(target.ownerDocument),esc:e,numberText})+
   renderVsLongTermReport(cache.vs.weeks,{...vsReportOptions(),language:officerLanguage(target.ownerDocument),esc:e,numberText,currentWeek:week})+(layout.trendHtml||'')+layout.groupsHtml+
   '<details class="native-fold native-vs-explainer"><summary>'+ (enUi?'How are results assessed?':'Wie werden die Werte bewertet?')+'</summary>'+
    '<p class="native-fold-body native-muted">'+(enUi?'Weekly totals are calculated from six confirmed daily scores. Missing or unclear values are never zero; partial sums remain marked as incomplete.':'Die Wochensumme wird aus sechs bestätigten Tageswerten berechnet. Fehlende oder unklare Tage sind nie automatisch 0; Teilstände bleiben als unvollständig gekennzeichnet.')+'</p></details>'+
@@ -3582,6 +3597,27 @@ export function initNativeAdmin(mount){
    if(url.startsWith('blob:'))window.open(url,'_blank','noopener,noreferrer');
    return;
   }
+  const copySignal=event.target.closest('[data-cc-message]');
+  if(copySignal){
+   const de=officerLanguage(mount.ownerDocument)==='de';
+   try{
+    await mount.ownerDocument.defaultView.navigator.clipboard.writeText(copySignal.dataset.ccMessage);
+    copySignal.textContent=de?'Kopiert':'Copied';
+   }catch{
+    const box=mount.ownerDocument.createElement('textarea');
+    box.readOnly=true;box.value=copySignal.dataset.ccMessage;
+    box.setAttribute('aria-label',de?'Nachricht manuell kopieren':'Copy message manually');
+    copySignal.replaceWith(box);box.select();
+   }
+   return;
+  }
+  const period=event.target.closest('[data-cc-window]');
+  if(period&&panel==='vs'){
+   cache.signalRange=period.dataset.ccWindow==='8'?8:4;
+   const area=period.closest('.cc-signals');
+   area.outerHTML=renderMemberSignals(cache.vs.weeks,cache.vsGifts,cache.ops,cache.vsView.week,{language:officerLanguage(mount.ownerDocument),esc:e,windowSize:cache.signalRange});
+   mount.querySelector('[data-cc-window][aria-pressed=true]')?.focus({preventScroll:true});return;
+  }
   const button=event.target.closest('[data-officer-tab],[data-officer-logout],[data-native-member],[data-native-more],[data-native-train],[data-native-new],[data-native-edit],[data-native-refresh],[data-native-weekly-report-copy],[data-native-weekly-report-details],[data-alliance-trend-week],[data-week-leader-metric],[data-native-cohort-open],[data-native-cohort-close],[data-cohort-pick],[data-registry-edit],[data-registry-recheck],[data-registry-reload],[data-native-action],[data-native-action-task],[data-native-manage],[data-native-member-log],[data-native-member-close],[data-native-add-absence],[data-native-form-reload],[data-native-copy-train],[data-native-event-quick],[data-native-watch-person],[data-native-watch-archive],[data-native-diplomacy-new],[data-native-diplomacy-edit],[data-native-diplomacy-cancel],[data-native-diplomacy-reload],[data-native-registry-filter],[data-native-review-pick],[data-native-review-upload],[data-native-review-resolve],[data-native-mark-zero],[data-native-capture-preview],[data-native-capture-attach],[data-native-review-replace],[data-native-rotation-reload],[data-native-task-toggle],[data-native-record-delete],[data-native-dice-date],[data-native-vip-date],[data-native-dice-delete],[data-native-train-choice],[data-native-history-reset],[data-native-access-mode],[data-native-access-copy],[data-native-access-signout],[data-native-member-create],[data-native-registry-quick],[data-native-access-link],[data-native-access-disable],[data-audit-category],[data-native-vs-image],[data-native-vs-image-close],[data-native-requirements-reload]');
   if(!button)return;
   if(button.hasAttribute('data-native-history-reset')){
@@ -3597,14 +3633,14 @@ export function initNativeAdmin(mount){
    cache.requirements=await request('/api/alliance-requirements');renderRequirements(mount.querySelector('#native-admin-content'));return
   }
   if(button.dataset.officerTab){hubOrigin=panel==='more'?button.dataset.officerTab:'';panel=button.dataset.officerTab;pageLimit=20;historyLimit=20;activityLimit=30;await view(mount);
-   mount.scrollIntoView?.({block:'start',behavior:'auto'});
-   if(panel==='more')mount.querySelector('.native-hub-section h3')?.focus();
+   scrollOfficerTop(mount);
+   if(panel==='more')mount.querySelector('.native-hub-section h3')?.focus({preventScroll:true});
    return}
   if(button.dataset.nativeAction){
    const action=button.dataset.nativeAction;hubOrigin='';if(action==='member-find')cache.memberQuery='';
    panel=({ 'train-today':'train','event-planning':'events','member-find':'members','review-open':'reviews','tasks-open':'tasks','absences-open':'absences','vs-open':'vs','donations-open':'donations'})[action]||'overview';
    if(action==='review-open')cache.sourceReviewDefaults={week:button.dataset.nativeReviewWeek,kind:button.dataset.nativeReviewKind,metric:button.dataset.nativeReviewMetric};
-   pageLimit=20;historyLimit=20;await view(mount);mount.scrollIntoView?.({block:'start',behavior:'auto'});
+   pageLimit=20;historyLimit=20;await view(mount);scrollOfficerTop(mount);
    const destination=mount.querySelector('#native-admin-content');
    if(action==='train-today'&&cache.trains?.train_slots!==2&&cache.trains?.today&&Array.isArray(cache.trains.history))editTrain(destination,cache.trains.today);
    if(action==='event-planning'&&cache.ops?.events)editRecord(destination,'events','');
@@ -3688,7 +3724,7 @@ export function initNativeAdmin(mount){
   const target=mount.querySelector('#native-admin-content');if(!target)return;
   if(button.dataset.nativeActionTask){
    if(!cache.ops)cache.ops=await request('/api/operations');
-   const range=['2','4','8'].includes(cache.vsReportRange)?cache.vsReportRange:'8',groups=buildActionCenter(cache.vs.weeks,cache.ops,range);
+   const range=['2','4','8'].includes(cache.vsReportRange)?cache.vsReportRange:'8',groups=buildActionCenter(cache.vs.weeks.filter(w=>w.week<=cache.vsView.week),cache.ops,range);
    const person=[...groups.coaching,...groups.clarify,...groups.improved].find(item=>item.id===button.dataset.nativeActionTask);if(!person)return;
    const clarify=groups.clarify.some(item=>item.id===person.id);
    panel='tasks';await view(mount);
@@ -3953,6 +3989,10 @@ export function initNativeAdmin(mount){
   }
  });
  mount.addEventListener('change',async event=>{
+  if(event.target.matches('.cc-section-picker')){
+   const tabs=mount.querySelectorAll('.native-admin-subnav [data-officer-tab]');
+   Array.from(tabs).find(tab=>tab.dataset.officerTab===event.target.value)?.click();return;
+  }
   if(event.target.id==='native-train-history-date'){
    trainHistoryFilters.date=event.target.value;historyLimit=20;updateTrainHistoryResults(mount.querySelector('#native-admin-content'));return;
   }

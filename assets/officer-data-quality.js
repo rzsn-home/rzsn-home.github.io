@@ -20,3 +20,33 @@ export function renderDataQuality(result,operations,{language='de',esc=String,nu
   (conflicts?'<section class="native-quality-anomalies"><h3>'+text('Registry-Konflikte','Registry conflicts')+'</h3>'+conflicts+'</section>':'')+
   (!anomalies&&!conflicts?'<p class="native-muted">'+text('Keine Sprungwerte oder Registry-Konflikte erkannt.','No value jumps or registry conflicts detected.')+'</p>':'')+'</section>';
 }
+
+export function captureStatus(result,trends,vs,{language='de',esc=String}={}){
+ const t=(de,en)=>language==='de'?de:en;
+ const profile=result?.sources?.profile,source=result?.sources?.vs;
+ const w=profile&&trends?.weeks?.find(x=>x.week===profile.week&&x.captured_at===profile.captured_at);
+ const v=source&&vs?.weeks?.find(x=>x.week===source.week&&!x.weeklyFallback);
+ const count=x=>Number.isSafeInteger(x)&&x>=0;
+ const row=(name,value,where,needsReview)=>'<button type="button" class="cc-coverage" data-officer-tab="'+where+'"><span>'+name+'</span><b class="'+(needsReview?'cc-open':'')+'">'+esc(value)+'</b></button>';
+ const unknown=t('Ungeklärt','Unknown');
+ const items=[['power',t('Stärke','Power')],['kills','Kills'],['donations_weekly',t('Wochenspenden','Weekly donations')]].map(([key,title])=>{
+  const n=w?.metrics?.[key]?.verified,total=w?.active??trends?.active;
+  const known=count(n)&&count(total)&&total>0&&n<=total;
+  return row(title,known?n+' / '+total:unknown,key==='donations_weekly'?'donations':'allianceTrends',!known||n!==total||!profile?.is_complete);
+ });
+ const totals=Array.from({length:6},(_,day)=>{
+  const cells=v?.dayTotals?.filter(d=>d.weekday===day)||[];
+  const x=cells.length===1?cells[0]:null;
+  if(!x||![x.passed,x.failed,x.unknown].every(count))return null;
+  const verified=x.passed+x.failed;
+  return verified+x.unknown?{verified,total:verified+x.unknown}:null;
+ });
+ const sum=key=>totals.reduce((n,x)=>n+x[key],0);
+ const complete=totals.every(Boolean);
+ const checks=result?.coverage?.open_reviews;
+ return '<section class="cc-coverage-list"><h3>'+t('Bestätigte Werte','Confirmed values')+'</h3>'+
+  '<p>'+t('Aktive Mitglieder','Active members')+' · '+esc(profile?.week||'—')+'</p>'+items.join('')+
+  '<p>VS · '+esc(source?.week||'—')+' · '+t('Mo–Sa, ohne Tage vor Beitritt','Mon–Sat, excluding days before joining')+'</p>'+
+  row(t('Spielertage','Player days'),complete?sum('verified')+' / '+sum('total'):unknown,'vs',!complete||sum('verified')!==sum('total')||v?.state!=='final')+
+  row(t('Offene OCR-Fälle','Open OCR cases'),count(checks)?checks:unknown,'reviews',checks!==0)+'</section>';
+}

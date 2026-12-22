@@ -146,6 +146,8 @@ export function buildTrainTimetable({rows,members=[],history=[],today,absences=[
   if(complete(next))anchors=next;
  }
  const rotationValid=anchors.length>0;
+ const plannedIds=new Set(duties.filter(d=>d.date>=today&&d.date<=addTrainDays(today,27)).map(d=>d.member?.id));
+ const officersWithoutDuty=activeOfficers.filter(m=>!plannedIds.has(m.id));
  const r5s=members.filter(m=>m.rank==='R5'&&m.status==='active');
  function expected(date){
   if(dow(date)===0)return r5s.length===1?r5s[0]:null;
@@ -262,7 +264,7 @@ export function buildTrainTimetable({rows,members=[],history=[],today,absences=[
   const stats=cooldown(addTrainDays(today,1),m.id);
   return {...m,...stats,available:eligible.some(x=>x.id===m.id),review:trainReview({...m,...stats},today,vsWeeks,donationWeeks,donationMinimum)};
  });
- return {fairness,dutyDates,absent:absences,activeOfficers,leader:r5s.length===1?r5s[0]:null,unserved,upcoming,past,month:mapped.filter(r=>r.date.slice(0,7)===today.slice(0,7)).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>enrich(r.date)),vipCoverage:coverage,eligibilityVerified,rotation:rotationValid?anchors.map(a=>a.member):[],eligible,candidates,recommendations,nextOpenRecommendation,warObservations:validWarObservations(warObservations,today,eligible),protocolAvailable,
+ return {fairness,dutyDates,absent:absences,activeOfficers,officersWithoutDuty,leader:r5s.length===1?r5s[0]:null,unserved,upcoming,past,month:mapped.filter(r=>r.date.slice(0,7)===today.slice(0,7)).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>enrich(r.date)),vipCoverage:coverage,eligibilityVerified,rotation:rotationValid?anchors.map(a=>a.member):[],eligible,candidates,recommendations,nextOpenRecommendation,warObservations:validWarObservations(warObservations,today,eligible),protocolAvailable,
   nextOfficer:nextOfficer||null,nextOfficerWarning,nextDutyDate:nextDuty?.date||null,vipOptions,identityReviews:[...reviewNames.values()],identityOptions:[...ids.values()].sort((a,b)=>a.name.localeCompare(b.name)),sourceCount:rows.length,
   unresolved:mapped.filter(r=>r.date>=TRAIN_START&&r.date<=addTrainDays(today,21)).flatMap(r=>r.slots).filter(s=>s.source&&!s.member).length};
 }
@@ -686,6 +688,7 @@ export function trainTimetableHtml(state,lang='en'){
    (model?
   '<details class="native-fold rz-week"><summary>'+t('Rotation & nächste 6 Tage','Rotation & next 6 days')+'</summary><div class="native-fold-body native-list">'+
   (sheetLink?'<a target="_blank" rel="noopener noreferrer" href="'+escape(sheetLink)+'">'+t('R4 im Zugplan erg\u00e4nzen','Add R4 to timetable')+'</a>':'')+
+  (model.officersWithoutDuty?.length?'<p class="native-timetable-warning">'+t('R4 ohne zugeordneten Dienst im 28-Tage-Plan · Reihenfolge prüfen','R4 without a linked duty in the 28-day plan · check order')+': <b data-native-no-translate>'+model.officersWithoutDuty.map(m=>escape(m.name)).join(', ')+'</b></p>':'')+
   (model.rotation.length?'<p data-native-no-translate>R4: '+model.rotation.map(x=>escape(x.name)).join(' → ')+'</p>':'<p class="native-timetable-warning">'+t('Rotation noch nicht eindeutig bestätigt.','Rotation not yet verified.')+'</p>')+
   '<p>'+t('Aktive R4 mit vollem Spielnamen in Zug 1 eintragen und aktualisieren. Zwei gleiche Runden sichern die Reihenfolge. Montag bleibt R5.','Enter new R4s in the sheet for two full cycles and link their names. Monday stays R5.')+'</p>'+
   model.upcoming.slice(1).map(d=>dayHtml(d,en,state.twoTrains)).join('')+'</div></details>'+

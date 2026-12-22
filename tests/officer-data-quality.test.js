@@ -33,3 +33,15 @@ test('Data quality person buttons wrap their evidence instead of clipping on mob
  assert.match(css,/\.native-quality-person\{[^}]*white-space:normal/);
  assert.match(css,/\.native-quality-person>button\{[^}]*display:grid;[^}]*white-space:normal/);
 });
+
+test('Capture coverage distinguishes zero, missing and different snapshots',async()=>{
+ const {captureStatus}=await import('../assets/officer-data-quality.js');
+ const week='2026-W51',sources={profile:{week,captured_at:'a',is_complete:1},vs:{week}};
+ const profile={week,captured_at:'a',active:99,metrics:{power:{verified:0},kills:{verified:98}}};
+ const dayTotals=Array.from({length:6},(_,weekday)=>({weekday,passed:95,failed:3,unknown:1}));
+ const render=()=>captureStatus({sources,coverage:{open_reviews:0}},{weeks:[profile]},{weeks:[{week,state:'final',dayTotals}]});
+ assert.match(render(),/>0 \/ 99</);assert.match(render(),/>98 \/ 99</);assert.match(render(),/>588 \/ 594</);
+ sources.profile.captured_at='b';dayTotals.pop();
+ assert.doesNotMatch(render(),/98 \/ 99|588 \/ 594/);
+ assert.match(render(),/Ungeklärt/);
+});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
-import {buildActionCenter,renderActionCenter} from '../assets/officer-action-center.js';
+import {buildActionCenter,renderActionCenter,memberSignals,renderMemberSignals} from '../assets/officer-action-center.js';
 
 const person=(id,name,points,extra={})=>({id,name,days:points.map((value,weekday)=>({weekday,verified:Number.isSafeInteger(value),points:Number.isSafeInteger(value)?value:null,quality:Number.isSafeInteger(value)?'observed':'inferred'})),...extra});
 const week=(label,members)=>({week:label,state:'final',members});
@@ -50,4 +50,33 @@ test('Action center renders evidence links and task actions without automatic sa
  assert.equal(doc.querySelectorAll('.native-action-person').length>3,true);
  assert.doesNotMatch(html,/Former|undefined/);
  dom.window.close();
+});
+
+test('Joint comparison checks six days, member IDs, absences and missing donations',()=>{
+ const periods=['2026-W51','2026-W50'].map((key,i)=>({...week(key,[
+  person('a',i?'Old name':'Current',[0,0,0,0,0,0]),person('b','B',[0,0,0,0,0,null]),
+  person('c','C',[0,0,0,0,0,0]),person('d','D',[0,0,0,0,0,0]),
+  person('e','E',Array(6).fill(i?0:4000000)),
+  person('f','F',Array(6).fill(4000000)),
+  person('g','G',[0,0,0,0,0,0],{former:true})
+ ]),threshold:3600000}));
+ const gifts={weeks:periods.map(w=>({week:w.week,is_complete:true,members:w.members.filter(m=>m.id!=='d').map(m=>({id:m.id,status:m.id==='f'?'met':'below',points:m.id==='f'?20000:0}))}))};
+ const ops={absences:[{member_id:'c',start_date:'2026-12-16',end_date:'2026-12-18'}]};
+ const calls=(d,o)=>memberSignals(periods,d,o,'2026-W51').rows;
+ const rows=calls(gifts,ops);
+ assert.deepEqual(rows.map(x=>x.kind),['support','review','absent','review','up','top']);
+ assert.equal(rows[0].name,'Current');assert.equal(rows[0].points,0);
+ assert.equal(rows[1].complete,false);assert.equal(rows[3].points,null);
+ assert.equal(calls(gifts,null)[0].kind,'review');
+ assert.equal(calls({weeks:gifts.weeks.slice(1)},ops)[0].kind,'review');
+ const html=renderMemberSignals(periods,gifts,ops,'2026-W51',{language:'de',esc:String});
+ const doc=new JSDOM(html).window.document;
+ assert.equal(doc.querySelectorAll('[data-cc-message]').length,3);
+ assert.match(doc.querySelector('[data-cc-message]').dataset.ccMessage,/Hey Current/);
+ assert.equal(memberSignals(periods,gifts,ops,'2026-W49').rows.length,0);
+});
+test('Eight weeks does not include earlier performance',()=>{
+ const data=Array.from({length:10},(_,i)=>week('2026-W'+(50-i),[]));
+ assert.equal(memberSignals(data,null,null,'2026-W50',8).count,8);
+ assert.equal(memberSignals(data,null,null,'2026-W50',4).count,4);
 });
