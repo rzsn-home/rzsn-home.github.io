@@ -25,7 +25,7 @@ import {createAllianceAnalysisController} from './alliance-analysis.js';
 import {diceHistory} from './dice-winners.js';
 import {formerArchiveFromTrain} from './former-train-archive.js';
 import {renderImpactWarnings} from './native-impact-warnings.js';
-import {trainDutyPlan,dutyIcs,trainMessage,buildTrainTimetable,trainTheme,trainTimetableHtml,fetchTrainSheet,copyTrainText,filterTrainPlan,trainSheetExportUrl,trainSourceFromHash,trainLinksFromHash,resolveSetupLinks,filterTrainCandidates,candidateReason,trainHandover,trainIdentityChoices,applyWarObservation,validWarObservations} from './native-train-timetable.js';
+import {syncTrainAssignments,trainDutyPlan,dutyIcs,trainMessage,buildTrainTimetable,trainTheme,trainTimetableHtml,fetchTrainSheet,copyTrainText,filterTrainPlan,trainSheetExportUrl,trainSourceFromHash,trainLinksFromHash,resolveSetupLinks,filterTrainCandidates,candidateReason,trainHandover,trainIdentityChoices,applyWarObservation,validWarObservations} from './native-train-timetable.js';
 const apiBase=ALLIANCE_CONFIG.commandCenterEmbedUrl.replace('/?embed=1','');
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 let sessionToken='',officer=null,panel='overview',cache={},pageLimit=20,historyLimit=20,activityLimit=30,registryFilter='all',activityCategory='all',activityGroupBy='type';
@@ -3240,10 +3240,21 @@ export function initNativeAdmin(mount){
      state.setupLinks=[];
      state.setupNotice=verified.issues.length||conflicting.length?'Some setup names could not be verified or conflict with saved links; review only those names.':'';
     }
+    const liveSync=()=>generation===sessionGeneration&&section.isConnected&&panel==='train';
+    const syncResult=await syncTrainAssignments({rows,source,trains:cache.trains,role:officer?.role,request,live:liveSync});
+    if(!liveSync())return;
+    if(syncResult.fresh){
+     cache.trains=syncResult.fresh;
+     state.savedToday=[1,2].map(slot=>cache.trains.history.find(h=>h.date===cache.trains.today&&h.slot===slot&&h.status!=='cancelled'));
+    }
+    const de=officerLanguage(mount.ownerDocument)==='de';
+    state.syncNotice=syncResult.enabled?
+     (de?'Neue Vergaben bis heute gespeichert und geprueft: ':'New assignments through today saved and verified: ')+syncResult.verified+
+     (syncResult.review.length?(de?' | Pruefen: ':' | Review: ')+syncResult.review.join(', '):''):(de?'Nur Vorschau':'Preview only');
     const model=buildTrainTimetable({rows,members,confirmedNames,history:cache.trains.history||[],today:cache.trains.today,absences:cache.trains.absences||[],aliasCoverageComplete:aliasIssues.length===0,vsWeeks:vs?.weeks||[],donationWeeks:donations?.weeks||[],protocolEvents:ops?.protocolEvents||[],protocolAvailable:Array.isArray(ops?.protocolEvents),vipHistory:Array.isArray(cache.trains.vip_passengers)?cache.trains.vip_passengers:null,diceResults:cache.dice,donationMinimum:Number.isSafeInteger(donations?.minimum)?donations.minimum:null,trends,warObservations:state.model?.warObservations||[]});
     if(state.selectedMemberId){const refreshed=model.candidates.items.find(m=>m.id===state.selectedMemberId);if(!refreshed){state.selectedMemberId=null;state.messageName=undefined;state.messageReason='';}else{state.messageName=refreshed.name;state.messageReason=candidateReason(refreshed,model.candidates,(model.recommendations?.allItems||model.recommendations?.items||[]).find(m=>m.id===refreshed.id));}}
     for(const slot of ['1','2'])if(state.vipDraft?.[slot]&&(!model.vipOptions.some(m=>m.id===state.vipDraft[slot])||state.vipDraft[slot]===state.selectedMemberId))state.vipDraft[slot]='';
-    cache.trainSheet={...state,shared:ops?.tasks?.find(x=>x.title==='RZSN Train \u00b7 '+cache.trains.today&&x.due_date===cache.trains.today),stale:false,registryWriteEnabled:ALLIANCE_CONFIG.trainRegistryWriteEnabled===true,source,model,aliasFetchedAt:Date.now(),aliases:Object.fromEntries(members.filter(m=>Array.isArray(m.aliases)).map(m=>[m.id,m.aliases])),status:'Source read successfully · '+model.sourceCount+' dates · no database write'+(aliasIssues.length?' · '+aliasIssues.length+' alias lookups unavailable':'')+(state.setupNotice?' | '+state.setupNotice:'')};
+    cache.trainSheet={...state,shared:ops?.tasks?.find(x=>x.title==='RZSN Train \u00b7 '+cache.trains.today&&x.due_date===cache.trains.today),stale:false,registryWriteEnabled:ALLIANCE_CONFIG.trainRegistryWriteEnabled===true,source,model,aliasFetchedAt:Date.now(),aliases:Object.fromEntries(members.filter(m=>Array.isArray(m.aliases)).map(m=>[m.id,m.aliases])),status:'Source read successfully · '+model.sourceCount+' dates | '+state.syncNotice+(aliasIssues.length?' · '+aliasIssues.length+' alias lookups unavailable':'')+(state.setupNotice?' | '+state.setupNotice:'')};
     try{mount.ownerDocument.defaultView.localStorage.setItem('rzsn-train-source:device',trainSheetExportUrl(source));}catch{}
     // Refresh only the daily projection: keep any open legacy editor intact.
     const updatedSection=mount.ownerDocument.createElement('div');

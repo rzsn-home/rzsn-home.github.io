@@ -528,7 +528,7 @@ test('expanded officer cycle skips Monday and keeps sheet plans separate from ri
  assert.equal(model.rotation.length,6);
  assert.equal(model.upcoming[5].slots[0].expected.id,'o5');
  assert.equal(model.upcoming[6].slots[0].expected.id,'r5');
- assert.deepEqual(model.unserved.map(m=>[m.id,m.planned]),[['m3',false],['m2',true]]);
+ assert.deepEqual(model.unserved.map(m=>[m.id,m.planned]),[['m3',false]]);
  const html=trainTimetableHtml({model,twoTrains:true},'en');
  assert.equal((html.match(/data-vip-pick=/g)||[]).length,2);
  assert.ok(!html.includes('data-vip-pick="m2"'));
@@ -554,4 +554,47 @@ test('Rotation preview locks officer decisions and skips Monday',async()=>{
  const plan=trainDutyPlan(model,today,members.slice(0,5));
  assert.equal(plan.length,28);assert.equal(plan[0].person.id,'o3');assert.equal(plan[1].person.id,'r5');assert.equal(plan[2].person.id,'o1');
  assert.equal(trainDutyPlan(model,today,[members[0],members[0]]).length,0);
+});
+
+test('Historical sheet assignments in either slot exclude members from never assigned and count once',()=>{
+ const roster=[...members,{id:'b',name:'Bosse test',rank:'R3',status:'active'},{id:'s',name:'Shadow test',rank:'R3',status:'active'}];
+ const model=buildTrainTimetable({today:'2026-12-22',members:roster,rows:[{date:'2026-07-01',one:'Bosse test',two:'Shadow test'},{date:'2026-07-02',one:'',two:'Bosse test'}],history:[{date:'2026-07-01',member_id:'b',linked:true,status:'completed',slot:1}],vipHistory:[]});
+ assert.ok(!model.unserved.some(m=>['b','s'].includes(m.id)));
+ assert.ok(model.unconfirmed.some(m=>m.id==='s'));
+ assert.equal(model.fairness.find(m=>m.id==='b').knownAssignments,2);
+ assert.equal(model.fairness.find(m=>m.id==='s').recordedRides,0);
+});
+
+test('Imported database-only historical assignments count in both slots without inventing rides',()=>{
+ const roster=[...members,{id:'db1',name:'Imported A',rank:'R3',status:'active'},{id:'db2',name:'Imported B',rank:'R3',status:'active'}];
+ const model=buildTrainTimetable({today:'2026-12-22',members:roster,rows:[],history:[{date:'2026-11-21',member_id:'db1',linked:true,status:'planned'},{date:'2026-12-07',member_id:'db2',linked:true,status:'planned',slot:2}],vipHistory:[]});
+ assert.ok(!model.unserved.some(m=>['db1','db2'].includes(m.id)));
+ assert.equal(model.fairness.find(m=>m.id==='db1').knownAssignments,1);
+ assert.equal(model.fairness.find(m=>m.id==='db2').recordedRides,0);
+ assert.equal(model.past.find(r=>r.date==='2026-12-07').slots[1].member.id,'db2');
+ assert.equal(model.past.find(r=>r.date==='2026-11-21').slots[0].member.id,'db1');
+});
+
+test('Alliance train sync only inserts missing verified plans and independently checks the result',async()=>{
+ const {syncTrainAssignments}=await import('../assets/native-train-timetable.js');
+ const source='https://docs.google.com/spreadsheets/d/12345678901234567890123/edit#gid=1',today='2026-12-22';
+ const trains={today,sheet_url:source,train_slots:2,history:[],train_identities:[{id:'a',name:'Officer A',status:'active',rank:'R4'},{id:'b',name:'Member B',status:'active',rank:'R3',aliases:[{alias:'Alias',verified:true}]}]};
+ const rows=[{date:today,one:'Officer A',two:'Alias'},{date:'2026-12-23',one:'Officer A',two:'Alias'}];
+ const writes=[],history=[];
+ const args={rows,source,trains,role:'R4',live:()=>true,request:async(url,options)=>{
+  if(url==='/api/train-manager')return {...trains,history};
+  assert.equal(url,'/api/train-assignments');
+  const b=options.body;assert.equal(b.expected_revision,0);assert.equal(b.status,'planned');
+  writes.push(b.slot);history.push({...b,linked:true,revision:1,assignment_status:'planned'});
+ }};
+ for(const changes of [{role:'R3'},{source:source.replace('gid=1','gid=2')},{live:()=>false}])await syncTrainAssignments({...args,...changes});
+ assert.deepEqual(writes,[]);
+ assert.equal((await syncTrainAssignments(args)).verified,2);
+ assert.deepEqual(writes,[1,2]);
+ assert.equal((await syncTrainAssignments({...args,trains:{...trains,history}})).verified,0);
+ assert.deepEqual(writes,[1,2]);
+ const mismatch=await syncTrainAssignments({...args,trains:{...trains,history},rows:[{date:today,two:'Unknown'}]});
+ assert.deepEqual(mismatch.review,[today+' #2']);
+ const failed=await syncTrainAssignments({...args,request:async(url)=>{if(url==='/api/train-manager')return trains;throw Error('conflict')}});
+ assert.equal(failed.verified,0);assert.equal(failed.review.length,2);
 });
