@@ -3,7 +3,7 @@
  * enrichment: original member-safe guide graphics · nav: N9 edge header + mobile bottom tabs · footer: Ft2
  * contrast: pass · mobile: pass 320/375/414/768 · slop: pass
  */
-@import url('./tokens.css?v=2026.12.22-trains.1');
+@import url('./tokens.css?v=2026.12.22-duty.2');
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
 html{scroll-padding-block:1rem 6rem}
@@ -2452,3 +2452,38 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 .native-duty-dashboard .rz-vips small{display:inline}
 .native-duty-dashboard .native-duty-train>strong{font-size:clamp(1.15rem,3vw,1.65rem);overflow-wrap:anywhere}
 @media(max-width:600px){.native-duty-dashboard .native-duty-slots{grid-template-columns:minmax(0,1fr)}}
+
+ .native-duty-dashboard .rz-scroll{max-height:22rem;overflow:auto;overscroll-behavior:contain}
+ .rz-scroll label,.rz-order,.rz-person{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #8199b444;padding:9px 2px}
+ .rz-order label,.rz-person strong{flex:1;min-width:100px;overflow-wrap:anywhere}
+ .rz-person[hidden]{display:none}
+ .rz-person small{flex-basis:100%}
+ .rz-note{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+ .native-duty-dashboard .rz-vip summary{cursor:pointer;padding:9px 2px;border-top:1px solid #ffffff38;color:#efd59f}
+ .native-duty-dashboard .rz-vip[open]{display:grid;gap:9px}
+ .native-duty-dashboard .rz-vip[open]>*{margin-bottom:6px}
+ .native-duty-dashboard .rz-next{font-weight:600;margin:0}
+ .native-duty-dashboard .rz-second>h3{margin:0 0 6px}
+ .native-duty-dashboard .rz-second .native-duty-recommendations>h4{display:none}
+ .native-duty-dashboard .native-duty-recommendations details article{margin-top:8px}
+ .native-duty-dashboard :is(.rz-check,.rz-fair,.rz-plan,.rz-message) .native-fold-body{display:grid;gap:10px;min-width:0}
+ .native-duty-dashboard :is(select,input,button,.rz-scroll){min-width:0;max-width:100%;box-sizing:border-box}
+ .native-duty-dashboard button{overflow-wrap:anywhere;white-space:normal}
+ .native-duty-dashboard .rz-plan button{min-height:40px}
+ @media(max-width:680px){
+ .native-duty-dashboard .native-duty-slots{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .native-duty-dashboard .native-duty-slots:has(.rz-vip[open]){grid-template-columns:minmax(0,1fr)}
+ .native-duty-dashboard .native-duty-train{padding:9px;gap:6px}
+ .native-duty-dashboard .native-duty-train>strong{font-size:1.04rem}
+ .native-duty-dashboard .native-duty-train-header{letter-spacing:0;font-size:.73rem}
+ .native-duty-dashboard .native-duty-heading{padding:10px}
+ .native-duty-dashboard .native-duty-heading h2{font-size:1.15rem}
+ .native-duty-dashboard .native-duty-recommendation{padding:8px;gap:6px}
+ .native-duty-dashboard .native-duty-recommendations>p{font-size:.8rem}
+ }
+.native-duty-dashboard>details.native-fold{padding:0 12px;margin:0}
+.native-duty-dashboard>details.native-fold>summary{min-height:44px;padding:10px 0}
+.native-duty-dashboard .rz-message[open] .native-fold-body,.native-duty-dashboard .rz-check[open] .native-fold-body{padding-bottom:12px}
+.native-duty-dashboard .rz-plan .rz-scroll label{display:grid;grid-template-columns:1fr}
+.native-duty-dashboard .rz-plan .rz-scroll label select{width:100%}
+.native-duty-dashboard .rz-second .native-duty-recommendations>p:last-child{font-size:.77rem}

@@ -298,6 +298,23 @@ test('Authenticated setup is read-only; explicit alias confirmation handles conf
  assert.equal(q('[data-train-message-reason]').value,'');
  assert.equal(q('[data-train-selected-label]'),null);
  assert.equal(calls.filter(c=>c.method!=='GET').length,before);
+ q('[data-duty-preview]').click();
+ assert.equal(mount.querySelectorAll('[data-duty-grid] label').length,28);
+ input(q('[data-duty-find]'),'Member C');
+ assert.equal([...mount.querySelectorAll('[data-duty-person]')].filter(x=>!x.hidden).length,1);
+ const original=globalThis.fetch;
+ let shared=[];
+ globalThis.fetch=async (url,options={})=>{
+  const path=new URL(url).pathname;
+  if(path==='/api/operations')return Response.json({tasks:shared});
+  if(path==='/api/operations/tasks'){shared=[{...JSON.parse(options.body),id:'task1'}];return Response.json({ok:true})}
+  return original(url,options);
+ };
+ q('[data-duty-share]').click();
+ await until(()=>q('[data-duty-share-text]').textContent.includes('Verify in game'));
+ assert.equal(shared[0].status,'in_progress');
+ assert.match(shared[0].description,/Member A \/ Member B/);
+ globalThis.fetch=original;
  // Saturday: officer observation, never a backend mutation.
  clearOfficer();today='2026-12-12';
  await openNativeTrain(mount,'');
@@ -516,4 +533,25 @@ test('expanded officer cycle skips Monday and keeps sheet plans separate from ri
  assert.equal((html.match(/data-vip-pick=/g)||[]).length,2);
  assert.ok(!html.includes('data-vip-pick="m2"'));
  assert.equal((html.match(/data-native-train="2026-12-22"/g)||[]).length,2);
+});
+
+test('Duty review counts verified zeroes and leaves partial weeks out',async()=>{
+ const {trainReview,trainMessage,dutyIcs}=await import('../assets/native-train-timetable.js');
+ const rows=[0,1,2,3,4,5].map(weekday=>({weekday,verified:true,points:weekday?4000000:0}));
+ const weeks=[{week:'2026-W51',state:'final',members:[{id:'m1',days:rows}]},{week:'2026-W50',state:'final',members:[{id:'m1',days:rows.slice(1)}]}];
+ const review=trainReview({id:'m1',recordedRides:0},'2026-12-22',weeks,[],null);
+ assert.equal(review.hits,5);assert.equal(review.weeks,1);assert.equal(review.trend,null);
+ assert.equal(review.days,null);
+ assert.match(trainMessage('praise','A','help',1),/3 tickets/);
+ assert.equal(trainMessage('praise','A','',1),'');
+ assert.match(dutyIcs(['2026-12-31'],true),/20270101/);
+ assert.doesNotMatch(dutyIcs(['2026-12-31']),/VALARM/);
+});
+test('Rotation preview locks officer decisions and skips Monday',async()=>{
+ const {trainDutyPlan}=await import('../assets/native-train-timetable.js');
+ const today='2026-12-13';
+ const model=buildTrainTimetable({today,rows,members,history:[{date:today,member_id:'o3',linked:true,status:'planned',slot:1}]});
+ const plan=trainDutyPlan(model,today,members.slice(0,5));
+ assert.equal(plan.length,28);assert.equal(plan[0].person.id,'o3');assert.equal(plan[1].person.id,'r5');assert.equal(plan[2].person.id,'o1');
+ assert.equal(trainDutyPlan(model,today,[members[0],members[0]]).length,0);
 });
