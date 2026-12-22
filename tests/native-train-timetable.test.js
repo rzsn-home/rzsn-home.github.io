@@ -607,3 +607,21 @@ test('Alliance train sync only inserts missing verified plans and independently 
  const failed=await syncTrainAssignments({...args,request:async(url)=>{if(url==='/api/train-manager')return trains;throw Error('conflict')}});
  assert.equal(failed.verified,0);assert.equal(failed.review.length,2);
 });
+
+test('save and read back a VIP per slot, never claim an unverified write',async()=>{
+ const {persistTrainVip}=await import('../assets/native-train-timetable.js');
+ const date='2026-12-22',vip_passengers=[];
+ const request=async(url,opt)=>{
+  if(!opt)return {today:date,vip_passengers};
+  const b=opt.body;
+  vip_passengers.push({ride_date:date,slot:b.slot,vip_member_id:b.member_id,vip_revision:1});
+  return {...b,ok:true,revision:1};
+ };
+ for(const slot of [1,2])await persistTrainVip(request,date,slot,'m'+slot,0);
+ assert.equal(vip_passengers.length,2);
+ await assert.rejects(persistTrainVip(async(url,opt)=>opt?{...opt.body,ok:true,revision:1}:{today:date,vip_passengers:[]},date,2,'m3',0));
+ const model=buildTrainTimetable({today:date,rows,members,history:[],vipHistory:[]});
+ const html=trainTimetableHtml({model,today:date,vipSlots:2,twoTrains:true},'en');
+ assert.equal((html.match(/data-save-train-vip=/g)||[]).length,2);
+ assert.ok(!trainTimetableHtml({model,today:date},'en').includes('data-save-train-vip'));
+});

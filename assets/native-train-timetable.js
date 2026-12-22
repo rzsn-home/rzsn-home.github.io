@@ -219,7 +219,7 @@ export function buildTrainTimetable({rows,members=[],history=[],today,absences=[
    timestamp:p.game_timestamp,name:ids.get(p.member_id)?.name||p.name||'Unknown',member_id:p.member_id||null,
    matchedSlots:slots.flatMap((s,i)=>p.member_id&&s.member?.id===p.member_id?[i+1]:[])
   }));
-  return {date,theme:trainTheme(date),slots,notes:r?.notes||'',hasSource:!!r,legacyConflicts:conflicts.length,logs};
+  return {date,theme:trainTheme(date),slots,vips:(vipHistory||[]).filter(v=>v.ride_date===date&&v.vip_status==='selected'&&v.vip_member_id).map(v=>({slot:v.slot,name:v.vip_name||ids.get(v.vip_member_id)?.name||'?'})),notes:r?.notes||'',hasSource:!!r,legacyConflicts:conflicts.length,logs};
  }
  const upcoming=Array.from({length:7},(_,i)=>enrich(addTrainDays(today,i)));
  const past=mapped.filter(r=>r.date<today).map(r=>enrich(r.date)).reverse();
@@ -571,6 +571,7 @@ function dayHtml(day,english,editable=false){
   (s.expected&&!s.source?'<small data-native-no-translate>Rotation: '+escape(s.expected.name)+'</small>':'')+
   (s.warnings.length?'<span class="native-timetable-warning">'+s.warnings.map(escape).join(' · ')+'</span>':'')+'</div>';
  return '<article class="native-timetable-day"><header><b>'+escape(day.date)+'</b><span>'+escape(day.theme)+'</span></header><div class="native-timetable-slots">'+day.slots.map(slotHtml).join('')+'</div>'+
+  (day.vips||[]).map(v=>'<p data-native-no-translate>VIP'+(v.slot?' '+escape(v.slot):'')+' &middot; '+escape(v.name)+'</p>').join('')+
   (day.notes?'<p data-native-no-translate>'+escape(day.notes)+'</p>':'')+
   (day.legacyConflicts?'<p class="native-timetable-warning">'+(english?'Existing assignment differs; no automatic overwrite.':'Bestehender Eintrag weicht ab; keine automatische Überschreibung.')+'</p>':'')+
   (day.logs?.length?'<details class="native-fold"><summary>Alliance log appointments · '+day.logs.length+'</summary><div class="native-fold-body">'+day.logs.map(p=>'<p data-native-no-translate>'+escape(p.timestamp)+' · '+escape(p.name)+' · '+(p.matchedSlots.length===1?'Matches planned slot '+p.matchedSlots[0]:p.matchedSlots.length>1?'Both slots match; slot unknown':'No linked plan match')+'</p>').join('')+'<p class="native-muted">Appointments only — no proof of departure or completed ride.</p></div></details>':'')+
@@ -628,6 +629,8 @@ export function trainTimetableHtml(state,lang='en'){
  const draftConductor=selected?.id||day?.slots[1]?.member?.id||'';
  const vipLabel=m=>m.name+(m.vipCount===null?'':' | '+m.vipCount+'\u00d7 VIP'+(m.lastVip?' | '+m.lastVip:''));
  const slot=(i)=>{
+  const saved=state.savedVips?.[i+1];
+  const canSave=state.vipSlots===2&&!!model&&!state.stale&&iso(today);
   const s=day?.slots[i],role=monday?'R5':i===0?'R4':'R3';
   const display=s?.member?.name||s?.source||(!model&&state.savedToday?.[i]?.driver)||s?.expected?.name||(model?t('Offen','Open'):t('Plan fehlt','No plan loaded'));
   const picks=!state.stale&&model?.vipCoverage&&!day.slots.some(x=>x.source&&!x.member)?model.vipOptions.filter(m=>m.id!==draftConductor&&normalize(m.name)!==normalize(draftName)&&!Object.values(state.vipDraft||{}).includes(m.id)).filter((m,j)=>j%2===i):[];
@@ -645,9 +648,9 @@ export function trainTimetableHtml(state,lang='en'){
    (s?.sheetName&&s.sheetName!==s.source?'<small data-native-no-translate>Sheet: '+escape(s.sheetName)+'</small>':'')+
    '<details class="rz-vip"><summary>VIP '+(i+1)+' &middot; '+escape(model?.vipOptions.find(x=>x.id===state.vipDraft?.[i+1])?.name||t('Auswahl','Choose'))+'</summary>'+
     (picks.length?'<div class="rz-vips"><b>'+t('VIP-Vorschl\u00e4ge','VIP suggestions')+'</b>'+shortlist.map(m=>'<button type="button" data-vip-pick="'+escape(m.id)+'" data-native-no-translate><span>'+escape(m.name)+'</span><small>'+m.why+'</small><small>'+m.vipCount+'\u00d7 VIP</small></button>').join('')+'</div>':'')+
-   '<label>VIP · '+t('Entwurf f\u00fcr Nachricht','Message draft')+'<select data-train-message-vip="'+(i+1)+'" aria-label="Train '+(i+1)+' VIP"><option value="">'+t('R3 auswählen','Choose R3')+'</option>'+
+   '<label>VIP · '+(canSave?t('Auswahl','Selection'):t('Entwurf f\u00fcr Nachricht','Message draft'))+'<select data-train-message-vip="'+(i+1)+'" aria-label="Train '+(i+1)+' VIP"><option value="">'+t('R3 auswählen','Choose R3')+'</option>'+
    (model?.vipOptions||[]).filter(m=>m.id!==draftConductor&&normalize(m.name)!==normalize(draftName)).map(m=>'<option value="'+escape(m.id)+'" data-name="'+escape(m.name)+'" '+(state.vipDraft?.[i+1]===m.id?'selected':'')+' '+(state.vipDraft?.[i===0?2:1]===m.id?'disabled':'')+'>'+escape(vipLabel(m))+'</option>').join('')+
-   '</select></label><button type="button" data-train-copy="vip" data-train-vip-slot="'+(i+1)+'" '+(!model?'disabled':'')+'>'+t('VIP-Nachricht kopieren','Copy VIP message')+'</button></details></article>';
+   '</select></label>'+(canSave?'<button type="button" class="native-duty-primary" data-save-train-vip="'+(i+1)+'">'+t('VIP speichern','Save VIP')+'</button><small role="status" data-vip-feedback="'+(i+1)+'">'+(saved?.vip_member_id?t('Gespeichert: ','Saved: ')+escape(saved.vip_name):t('Nicht vergeben','Not assigned'))+'</small>':'')+'<button type="button" data-train-copy="vip" data-train-vip-slot="'+(i+1)+'" '+(!model?'disabled':'')+'>'+t('VIP-Nachricht kopieren','Copy VIP message')+'</button></details></article>';
  };
  const guide='<details class="native-fold"><summary>Train Guide for Members · English</summary><div class="native-fold-body"><p class="native-timetable-guide" data-native-no-translate>'+escape(MEMBER_TRAIN_GUIDE)+'</p></div></details>';
  let sheetLink='';try{if(state.source){const u=new URL(trainSheetExportUrl(state.source));u.pathname=u.pathname.replace(/\/export$/,'/edit');u.searchParams.delete('format');sheetLink=u.href;}}catch{}
@@ -707,6 +710,15 @@ export async function fetchTrainSheet(source,fetcher=globalThis.fetch){
  return parseTrainCsv(await response.text());
 }
 
+export async function persistTrainVip(request,date,slot,member_id,expected_revision){
+ if(!iso(date)||![1,2].includes(slot))throw Error('Invalid slot');
+ const receipt=await request('/api/train-vip',{method:'POST',body:{date,slot,member_id,expected_revision}});
+ if(!receipt?.ok||receipt.slot!==slot||receipt.date!==date||receipt.member_id!==member_id||receipt.revision!==expected_revision+1)throw Error('VIP receipt mismatch');
+ const fresh=await request('/api/train-manager');
+ const found=fresh.vip_passengers?.filter(v=>v.ride_date===date&&v.slot===slot);
+ if(fresh.today!==date||found?.length!==1||found[0].vip_revision!==receipt.revision||found[0].vip_member_id!==member_id)throw Error('VIP readback mismatch');
+ return fresh;
+}
 export async function syncTrainAssignments({rows,source,trains,role,request,live}){
  const result={verified:0,review:[],enabled:false};
  if(!['R4','R5'].includes(role)||trains.train_slots!==2||!trains.sheet_url||!Array.isArray(trains.history)||!Array.isArray(trains.train_identities)||!iso(trains.today)||trainSheetExportUrl(source)!==trainSheetExportUrl(trains.sheet_url))return result;

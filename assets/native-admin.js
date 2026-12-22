@@ -25,7 +25,7 @@ import {createAllianceAnalysisController} from './alliance-analysis.js';
 import {diceHistory} from './dice-winners.js';
 import {formerArchiveFromTrain} from './former-train-archive.js';
 import {renderImpactWarnings} from './native-impact-warnings.js';
-import {syncTrainAssignments,trainDutyPlan,dutyIcs,trainMessage,buildTrainTimetable,trainTheme,trainTimetableHtml,fetchTrainSheet,copyTrainText,filterTrainPlan,trainSheetExportUrl,trainSourceFromHash,trainLinksFromHash,resolveSetupLinks,filterTrainCandidates,candidateReason,trainHandover,trainIdentityChoices,applyWarObservation,validWarObservations} from './native-train-timetable.js';
+import {persistTrainVip,syncTrainAssignments,trainDutyPlan,dutyIcs,trainMessage,buildTrainTimetable,trainTheme,trainTimetableHtml,fetchTrainSheet,copyTrainText,filterTrainPlan,trainSheetExportUrl,trainSourceFromHash,trainLinksFromHash,resolveSetupLinks,filterTrainCandidates,candidateReason,trainHandover,trainIdentityChoices,applyWarObservation,validWarObservations} from './native-train-timetable.js';
 const apiBase=ALLIANCE_CONFIG.commandCenterEmbedUrl.replace('/?embed=1','');
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 let sessionToken='',officer=null,panel='overview',cache={},pageLimit=20,historyLimit=20,activityLimit=30,registryFilter='all',activityCategory='all',activityGroupBy='type';
@@ -1541,9 +1541,15 @@ export function trainTimelineGroups({history=[],dice=[],vipPassengers=[],today=b
  const vipDates=new Map();
  for(const entry of [...rides.map(x=>({...x,ride_date:x.date})),...winners,...vipPassengers]){
   const day=entry.ride_date;
-  if(vipTrackingDate(day))vipDates.set(day,{...vipDates.get(day),...entry});
+  if(vipTrackingDate(day)){
+   const second=entry.slot===2&&entry.vip_status!==undefined;
+   if(entry.slot===2&&!second)continue;
+   const key=second?day+'#2':day;
+   vipDates.set(key,{...vipDates.get(key),...entry});
+  }
  }
- for(const [date,entry] of vipDates){
+ for(const entry of vipDates.values()){
+  const date=entry.ride_date;
   const item={kind:'vip',date,entry,index:0};
   if(date<=today)past.push(item);
   else if(!calendar.has(date)&&!rides.some(x=>x.date===date)&&!winners.some(x=>x.ride_date===date))future.push(item);
@@ -1568,7 +1574,8 @@ function trainTimelineButton(item,lang){
  const dateLabel=date=>isIsoTrainDate(date)?new Intl.DateTimeFormat(english?'en-GB':'de-DE',{timeZone:'Europe/Berlin',weekday:'long'}).format(new Date(date+'T12:00:00Z'))+' · '+date:String(date||translateOfficerText('Datum unbekannt',lang));
  const dice=item.kind==='dice',date=item.date,entry=item.entry;
  const vip=item.kind==='vip';
- const kind=vip?vipText('VIP-Fahrgast'):dice?'Dice Game':entry.slot?'Train '+entry.slot:trainWord('Zugfahrt','Train ride');
+ if(vip&&entry.slot===2)return '<div class="native-train-timeline-row"><span>'+e(dateLabel(date))+'</span><span>VIP 2</span><strong data-native-no-translate>'+e(entry.vip_name||vipLabel(entry,date))+'</strong></div>';
+ const kind=vip&&entry.slot===1?'VIP 1':vip?vipText('VIP-Fahrgast'):dice?'Dice Game':entry.slot?'Train '+entry.slot:trainWord('Zugfahrt','Train ride');
  const state=vip?vipLabel(entry,date):dice?trainWord('Gewinner','Winner'):(entry.status==='completed'?trainWord('Gefahren','Completed'):entry.status==='cancelled'?trainWord('Abgesagt','Cancelled'):entry.status==='planned'?trainWord('Geplant','Planned'):trainWord('Offen','Unresolved'));
  const name=vip?(entry.vip_name||vipLabel(entry,date)):dice?entry.winner_name:entry.driver||trainWord('Noch kein Fahrer eingetragen','No driver registered yet');
  const action=vip?'data-native-vip-date':dice?'data-native-dice-date':'data-native-train';
@@ -1644,10 +1651,15 @@ function renderTrain(target){
   cache.trainSheet.messageName=undefined;cache.trainSheet.messageReason='';cache.trainSheet.messageNext='';cache.trainSheet.vipDraft={};cache.trainSheet.selectedMemberId=null;cache.trainSheet.messageNotes='';
  }
  cache.trainSheet.today=today;
+ cache.trainSheet.vipSlots=d.vip_slots;
+ if(d.vip_slots===2){
+  cache.trainSheet.savedVips=Object.fromEntries((d.vip_passengers||[]).filter(v=>v.ride_date===today&&v.slot).map(v=>[v.slot,v]));
+  cache.trainSheet.vipDraft=Object.fromEntries([1,2].map(slot=>[slot,cache.trainSheet.savedVips[slot]?.vip_member_id||'']));
+ }
   cache.trainSheet.officerName=officer?.name;cache.trainSheet.officerId=officer?.member_id;
  cache.trainSheet.twoTrains=d.train_slots===2;
  cache.trainSheet.savedToday=[1,2].map(slot=>(d.history||[]).find(h=>h.date===today&&h.slot===slot&&h.status!=='cancelled'));
- cache.trainSheet.todayTools=vipAction(today)+'<button type="button" data-native-dice-date="'+e(today)+'">Dice Game</button>';
+ cache.trainSheet.todayTools=(d.vip_slots===2?'':vipAction(today))+'<button type="button" data-native-dice-date="'+e(today)+'">Dice Game</button>';
  if(cache.trainSheet.model?.upcoming[0]?.date!==today)cache.trainSheet.model=null;
  if(!cache.trainSheet.source){
   try{const w=target.ownerDocument.defaultView,k='rzsn-train-source:'+encodeURIComponent(officer?.name||'');
@@ -1801,7 +1813,7 @@ function trainVipDates(d){
  return [...(d.calendar||[]).map(x=>({...x,ride_date:x.date})),...(d.vip_passengers||[])];
 }
 function trainVipForDate(date){
- return (cache.trains?.vip_passengers||[]).find(x=>x.ride_date===date)||
+ return (cache.trains?.vip_passengers||[]).find(x=>x.ride_date===date&&x.slot!==2)||
   (cache.trains?.calendar||[]).find(x=>x.date===date)||
   (cache.trains?.history||[]).find(x=>x.date===date)||
   (cache.dice||[]).find(x=>x.ride_date===date)||{};
@@ -3088,6 +3100,11 @@ export function initNativeAdmin(mount){
    cache.trainSheet.vipDraft[slot]=event.target.value;
     const summary=event.target.closest('details')?.querySelector('summary');
     if(summary)summary.textContent='VIP '+slot+' - '+(event.target.selectedOptions[0]?.dataset.name||'-');
+   const feedback=section.querySelector('[data-vip-feedback="'+slot+'"]');
+   if(feedback){
+    const saved=cache.trainSheet.savedVips?.[slot];
+    feedback.textContent=(saved?.vip_member_id||'')===event.target.value?(saved?.vip_name||'Not assigned'):'Draft - not saved';
+   }
    for(const pick of section.querySelectorAll('[data-vip-pick]'))pick.disabled=Object.values(cache.trainSheet.vipDraft).includes(pick.dataset.vipPick);
    for(const select of section.querySelectorAll('[data-train-message-vip]')){
     const opposite=select.dataset.trainMessageVip==='1'?'2':'1';
@@ -3175,6 +3192,31 @@ export function initNativeAdmin(mount){
     }
     await window.navigator.clipboard.writeText(lines.join('\n'));feedback.textContent='Kopiert · vor dem Einfügen Datum und Namen prüfen.';
    }catch(error){if(feedback)feedback.textContent=error.message;}finally{cmd.disabled=false;}
+   return;
+  }
+  const saveVip=event.target.closest?.('[data-save-train-vip]');
+  if(saveVip){
+   const section=saveVip.closest('[data-native-train-timetable]'),state=cache.trainSheet,slot=Number(saveVip.dataset.saveTrainVip);
+   if(!state||state.stale||state.vipSlots!==2||state.vipSaving||!['R4','R5'].includes(officer?.role))return;
+   const msg=saveVip.nextElementSibling,old=state.savedVips?.[slot],choice=state.vipDraft?.[slot]||null;
+   const de=officerLanguage(mount.ownerDocument)==='de',t=(a,b)=>de?a:b;
+   if(choice===(old?.vip_member_id??null)){msg.textContent=choice?t('Bereits gespeichert','Already saved'):t('Bitte VIP auswaehlen','Choose a VIP');return}
+   if(choice&&(!state.model.vipOptions.some(m=>m.id===choice)||state.vipDraft[3-slot]===choice||choice===state.selectedMemberId)){msg.textContent=t('Auswahl pruefen','Check selection');return}
+   if(!choice&&!window.confirm(t('Gespeicherten VIP entfernen?','Clear the saved VIP?')))return;
+   const generation=sessionGeneration;
+   state.vipSaving=true;saveVip.disabled=true;msg.textContent=t('Speichere ...','Saving ...');
+   try{
+    const fresh=await persistTrainVip(request,state.today,slot,choice,old?.vip_revision??0);
+    if(generation!==sessionGeneration||!section.isConnected||panel!=='train')return;
+    cache.trains=fresh;
+    state.savedVips[slot]=fresh.vip_passengers.find(v=>v.ride_date===state.today&&v.slot===slot);
+    const clearOption=section.querySelector('[data-train-message-vip="'+slot+'"] option[value=""]');
+    if(clearOption)clearOption.textContent=choice?t('VIP entfernen','Clear VIP'):t('R3 auswaehlen','Choose R3');
+    msg.textContent=choice?t('Gespeichert: ','Saved: ')+state.savedVips[slot].vip_name:t('VIP entfernt','VIP cleared');
+    const other=fresh.vip_passengers.find(v=>v.ride_date===state.today&&v.slot===3-slot);
+    if((other?.vip_revision??0)!==(state.savedVips[3-slot]?.vip_revision??0))await view(mount);
+   }catch{msg.textContent=t('Speicherung nicht bestaetigt. Belegung pruefen und neu laden.','Save not verified. Check assignments and reload.')}
+   finally{state.vipSaving=false;saveVip.disabled=false}
    return;
   }
   const pick=event.target.closest?.('[data-vip-pick]');
