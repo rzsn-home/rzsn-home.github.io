@@ -1716,7 +1716,7 @@ function organizeTrainView(root,state,lang){
  };
  for(const el of original){
   if(el===heading)continue;
-  if(el.matches('.rz-unserved,.rz-fair,.rz-unconfirmed'))move(el,'team',true);
+  if(el.matches('.rz-unserved,.rz-fair'))move(el,'team',true);
   else if(el.matches('.native-duty-candidates'))move(el,'team');
   else if(el.matches('.rz-message,.rz-check'))move(el,'handover',true);
   else if(el.matches('.rz-week,.native-duty-next-preview'))move(el,'plan',true);

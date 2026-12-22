@@ -3,7 +3,7 @@
  * enrichment: original member-safe guide graphics · nav: N9 edge header + mobile bottom tabs · footer: Ft2
  * contrast: pass · mobile: pass 320/375/414/768 · slop: pass
  */
-@import url('./tokens.css?v=2026.12.22-duty.5');
+@import url('./tokens.css?v=2026.12.22-duty.6');
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
 html{scroll-padding-block:1rem 6rem}
@@ -642,7 +642,7 @@ input[type='checkbox'],input[type='radio']{accent-color:var(--color-game-orange)
  max-width:100%;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}
 .native-admin-subnav button{min-height:43px;flex:0 0 auto;padding:.45rem .76rem;font-size:.78rem;font-weight:750;
  border:1px solid var(--color-rule);background:var(--color-panel);color:var(--color-ink);border-radius:3px}
-.native-admin-subnav button[aria-current='page']{background:#354a62;border-color:#c99952;color:#fff3d5;box-shadow:inset 0 -3px #efa948}
+.native-admin-subnav button[aria-current='page'],#native-train-body .rz-tabs .rz-tab[aria-pressed=true]{background:#354a62;border-color:#c99952;color:#fff3d5;box-shadow:inset 0 -3px #efa948}
 .native-admin-content{min-height:24rem}
 .native-dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;
  border-left:4px solid var(--native-amber);padding:.2rem .1rem .5rem .7rem;margin-bottom:.65rem}
@@ -2367,7 +2367,7 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 .native-timetable-day>header{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem}
 .native-timetable-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
 .native-timetable-slot{border-left:2px solid var(--color-action);padding:.5rem;display:grid;gap:.25rem;overflow-wrap:anywhere;min-width:0}
-.native-timetable-slot strong{font-size:1.04rem}.native-timetable-warning{color:#e7ad61;font-size:.86rem}
+.native-timetable-slot strong{font-size:1.04rem}.native-timetable-warning{color:var(--color-accent);font-size:.86rem}
 .native-timetable-day p{margin:.5rem 0 0;overflow-wrap:anywhere}.native-timetable-guide{white-space:pre-wrap;overflow-wrap:anywhere}
 .native-timetable-checks{display:grid;gap:.5rem}.native-timetable-day[hidden],.native-timetable textarea[hidden]{display:none}
 @media(max-width:360px){.native-timetable{padding:.65rem}.native-timetable-slot{padding:.35rem}}
@@ -2377,23 +2377,23 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 .native-timetable-candidate button{min-height:44px}
 /* Daily train command view: one task-focused primary surface, historic tools below. */
 .native-duty-dashboard{border:0;padding:0;background:transparent;display:grid;gap:14px}
-.native-duty-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px;background:#1c3147;color:#f5f2e9;border:1px solid #53677d;border-radius:12px}
-.native-duty-heading h2{color:#f1d092;margin:5px 0;font-size:clamp(1.35rem,3vw,2rem);line-height:1.15}
-.native-duty-heading p{margin:5px 0 0;font-size:.88rem;color:#c6d3df}
-.native-duty-kicker{font-size:.7rem;letter-spacing:.11em;font-weight:700;color:#e1c38a}
-.native-duty-live{font-size:.72rem;color:#e1c38a;border:1px solid #788796;padding:5px 9px;border-radius:6px;max-width:38%;text-align:center;overflow-wrap:anywhere}
+.native-duty-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px;background:var(--color-panel);color:var(--color-ink);border:1px solid var(--color-rule);border-radius:12px}
+.native-duty-heading h2{color:var(--color-accent);margin:5px 0;font-size:clamp(1.35rem,3vw,2rem);line-height:1.15}
+.native-duty-heading p{margin:5px 0 0;font-size:.88rem;color:var(--color-muted)}
+.native-duty-kicker{font-size:.7rem;letter-spacing:.11em;font-weight:700;color:var(--color-accent)}
+.native-duty-live{font-size:.72rem;color:var(--color-accent);border:1px solid var(--color-rule);padding:5px 9px;border-radius:6px;max-width:38%;text-align:center;overflow-wrap:anywhere}
 .native-duty-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.native-duty-train{padding:16px;display:grid;gap:9px;min-width:0;border:1px solid #52677e;border-top:3px solid #c5a363;background:#213a52;color:#f5f2e9;border-radius:10px;overflow-wrap:anywhere}
-.native-duty-train strong{font-size:clamp(1.05rem,2.4vw,1.4rem);line-height:1.2;color:#fff4db}
-.native-duty-train small,.native-duty-train label{color:#d1dce5;font-size:.82rem}
-.native-duty-train-header{display:flex;align-items:center;justify-content:space-between;font-size:.78rem;letter-spacing:.07em;color:#e4c78c;font-weight:700}
-.native-duty-role{border:1px solid #a48b5f;padding:3px 7px;border-radius:5px}
-.native-duty-train select{width:100%;margin-top:5px;background:#152b40;color:#f4ead7;border:1px solid #677b8f;border-radius:5px}
+.native-duty-train{padding:16px;display:grid;gap:9px;min-width:0;border:1px solid var(--color-rule);border-top:3px solid var(--color-accent);background:var(--color-panel);color:var(--color-ink);border-radius:10px;overflow-wrap:anywhere}
+.native-duty-train strong{font-size:clamp(1.05rem,2.4vw,1.4rem);line-height:1.2;color:var(--color-ink)}
+.native-duty-train small,.native-duty-train label{color:var(--color-muted);font-size:.82rem}
+.native-duty-train-header{display:flex;align-items:center;justify-content:space-between;font-size:.78rem;letter-spacing:.07em;color:var(--color-accent);font-weight:700}
+.native-duty-role{border:1px solid var(--color-accent);padding:3px 7px;border-radius:5px}
+.native-duty-train select{width:100%;margin-top:5px;background:var(--color-panel);color:var(--color-ink);border:1px solid var(--color-rule);border-radius:5px}
 .native-duty-dashboard button,.native-duty-dashboard input,.native-duty-dashboard select{min-height:44px;max-width:100%;box-sizing:border-box}
 .native-duty-source{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--color-game-rim);border-radius:8px;padding:12px}
 .native-duty-source>div{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
 .native-duty-source small{font-size:.78rem}
-.native-duty-dashboard button.native-duty-primary{background:#d7b778;color:#182a3d;border:1px solid #d7b778;font-weight:700;padding-inline:16px}
+.native-duty-dashboard button.native-duty-primary{background:var(--color-accent);color:var(--color-accent-ink);border:1px solid var(--color-accent);font-weight:700;padding-inline:16px}
 .native-duty-workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 .native-duty-work-card{padding:15px;min-width:0;border:1px solid var(--color-game-rim);border-radius:10px;background:var(--color-panel)}
 .native-duty-work-card h4{margin:0 0 8px;font-size:1.02rem}
@@ -2413,13 +2413,13 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 .native-duty-identity-row select{min-width:0;width:100%}
 @media(max-width:680px){.native-duty-identity-row{grid-template-columns:minmax(0,1fr) auto}.native-duty-identity-row strong{grid-column:1/-1}}
 
-.native-duty-dashboard progress{width:100%;height:8px;accent-color:#c5a363;margin:8px 0}
+.native-duty-dashboard progress{width:100%;height:8px;accent-color:var(--color-accent);margin:8px 0}
 .native-duty-month{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px}
 .native-duty-month-day{display:grid;gap:4px;padding:9px;border:1px solid var(--color-game-rim);border-radius:6px;min-width:0;overflow-wrap:anywhere}
 .native-duty-month-day small{font-size:.75rem}
 .native-duty-month-day span{font-size:.82rem}
 .native-duty-candidates input[type=search]{width:100%;margin:5px 0 8px}
-.native-duty-candidates [aria-pressed=true]{border:2px solid #c5a363;font-weight:700}
+.native-duty-candidates [aria-pressed=true]{border:2px solid var(--color-accent);font-weight:700}
 .native-duty-candidates [hidden]{display:none!important}
 
 .native-duty-identity-status{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;border:1px solid var(--color-game-rim);border-radius:8px}
@@ -2435,7 +2435,7 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 .native-duty-recommendations{display:grid;gap:8px;padding:12px;border:1px solid var(--color-game-rim);border-radius:8px}
 .native-duty-recommendations h4,.native-duty-recommendations p{margin:0}
 .native-duty-recommendation{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px;border:1px solid var(--color-game-rim);border-radius:7px;min-width:0}
-.native-duty-recommendation:first-of-type{border-color:#c5a363}
+.native-duty-recommendation:first-of-type{border-color:var(--color-accent)}
 .native-duty-recommendation>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
 .native-duty-recommendation strong{font-size:1.04rem}
 .native-duty-recommendation small,.native-duty-recommendation p{font-size:.8rem}
@@ -2445,21 +2445,21 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 
 .native-duty-dashboard .rz-vips,.rz-names{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .native-duty-dashboard .rz-vips b{width:100%;font-size:.85rem}
-.native-duty-dashboard .rz-vips button,.rz-names span{max-width:100%;overflow-wrap:anywhere;border:1px solid #809ab566;border-radius:10px;padding:7px 10px}
-.native-duty-dashboard .rz-vips button{min-height:40px;background:#769ac514;color:inherit}
-.native-duty-dashboard .rz-vips button:hover{border-color:#c49c50}
+.native-duty-dashboard .rz-vips button,.rz-names span{max-width:100%;overflow-wrap:anywhere;border:1px solid var(--color-rule);border-radius:10px;padding:7px 10px}
+.native-duty-dashboard .rz-vips button{min-height:40px;background:var(--color-raised);color:inherit}
+.native-duty-dashboard .rz-vips button:hover{border-color:var(--color-accent)}
 .native-duty-dashboard .rz-vips button:disabled{opacity:.55}
 .native-duty-dashboard .rz-vips small{display:inline}
 .native-duty-dashboard .native-duty-train>strong{font-size:clamp(1.15rem,3vw,1.65rem);overflow-wrap:anywhere}
 @media(max-width:600px){.native-duty-dashboard .native-duty-slots{grid-template-columns:minmax(0,1fr)}}
 
  .native-duty-dashboard .rz-scroll{max-height:22rem;overflow:auto;overscroll-behavior:contain}
- .rz-scroll label,.rz-order,.rz-person{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #8199b444;padding:9px 2px}
+ .rz-scroll label,.rz-order,.rz-person{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--color-rule);padding:9px 2px}
  .rz-order label,.rz-person strong{flex:1;min-width:100px;overflow-wrap:anywhere}
  .rz-person[hidden]{display:none}
  .rz-person small{flex-basis:100%}
  .rz-note{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
- .native-duty-dashboard .rz-vip summary{cursor:pointer;padding:9px 2px;border-top:1px solid #ffffff38;color:#efd59f}
+ .native-duty-dashboard .rz-vip summary{cursor:pointer;padding:9px 2px;border-top:1px solid var(--color-rule);color:var(--color-accent)}
  .native-duty-dashboard .rz-vip[open]{display:grid;gap:9px}
  .native-duty-dashboard .rz-vip[open]>*{margin-bottom:6px}
  .native-duty-dashboard .rz-next{font-weight:600;margin:0}
@@ -2487,47 +2487,47 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 .native-duty-dashboard .rz-plan .rz-scroll label{display:grid;grid-template-columns:1fr}
 .native-duty-dashboard .rz-plan .rz-scroll label select{width:100%}
 .native-duty-dashboard .rz-second .native-duty-recommendations>p:last-child{font-size:.77rem}
- /* Train duty uses a fixed navy masthead and theme-aware working surfaces. */
+ /* Shared alliance theme for train duty. */
  #native-train-body{color:var(--color-ink)}
- #native-train-body :is(.native-duty-heading,.native-duty-train){color:#f6f9ff;background:#172e46;border-color:#7892ac}
- #native-train-body .native-duty-train{border-top-color:#edc980}
- #native-train-body :is(.native-duty-heading,.native-duty-train) :is(h2,b,strong,.native-duty-kicker,.native-duty-live,.native-duty-train-header,.rz-vip summary){color:#ffe0a2}
- #native-train-body .native-duty-train>strong{color:#fff;font-weight:750}
- #native-train-body .native-duty-heading p,#native-train-body .native-duty-train :is(small,label){color:#e1edf9}
- #native-train-body .native-duty-train :is(button,select,option){color:#fff;background:#254765;border:1px solid #abc1d5;text-shadow:none}
- #native-train-body .native-duty-train button:enabled:hover{background:#365c80}
- #native-train-body .native-duty-train button:disabled{opacity:1;color:#c5d5e5;background:#162b40;border-color:#8399ae}
- #native-train-body .native-duty-train :is(button,select,summary):focus-visible{outline:3px solid #ffe0a2;outline-offset:2px}
+ #native-train-body :is(.native-duty-heading,.native-duty-train){color:var(--color-ink);background:var(--color-panel);border-color:var(--color-rule)}
+ #native-train-body .native-duty-train{border-top-color:var(--color-accent)}
+ #native-train-body :is(.native-duty-heading,.native-duty-train) :is(h2,b,strong,.native-duty-kicker,.native-duty-live,.native-duty-train-header,.rz-vip summary){color:var(--color-accent)}
+ #native-train-body .native-duty-train>strong{color:var(--color-ink);font-weight:750}
+ #native-train-body .native-duty-heading p,#native-train-body .native-duty-train :is(small,label){color:var(--color-muted)}
+ #native-train-body .native-duty-train :is(button,select,option){color:var(--color-ink);background:var(--color-raised);border:1px solid var(--color-rule);text-shadow:none}
+ #native-train-body .native-duty-train button:enabled:hover{background:var(--color-paper)}
+ #native-train-body .native-duty-train button:disabled{opacity:1;color:var(--color-muted);background:var(--color-panel);border-color:var(--color-rule)}
+ #native-train-body .native-duty-train :is(button,select,summary):focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}
  #native-train-body :is(.native-timetable-warning,.native-duty-note){color:var(--color-ink);background:var(--color-panel);padding:9px 12px;border-left:4px solid var(--color-accent);border-radius:5px;line-height:1.45;overflow-wrap:anywhere}
- #native-train-body .native-duty-train .native-timetable-warning{background:#483518;color:#fff0c8;border-color:#ffd783}
+ #native-train-body .native-duty-train .native-timetable-warning{background:var(--color-warning-paper);color:var(--color-ink);border-color:var(--color-warning)}
  #native-train-body :is(.native-duty-recommendation,.rz-person,.native-duty-source,.rz-note){background:var(--color-panel);color:var(--color-ink)}
  #native-train-body .native-duty-recommendation :is(p,small),#native-train-body .rz-person small,#native-train-body .native-duty-source small{color:var(--color-muted);font-size:.875rem;line-height:1.45}
  #native-train-body .native-duty-recommendation:first-of-type{box-shadow:inset 4px 0 var(--color-accent);padding-left:14px}
- #native-train-body .native-duty-dashboard .native-duty-primary,#native-train-body button[aria-pressed=true]{color:#10283c;background:#f3d28d;border:1px solid #9a6c20;text-shadow:none}
+ #native-train-body .native-duty-dashboard .native-duty-primary,#native-train-body .rz-view button[aria-pressed=true]{color:var(--color-accent-ink);background:var(--color-accent);border:1px solid var(--color-accent);text-shadow:none}
  #native-train-body .native-duty-dashboard :is(input,textarea)::placeholder{opacity:1;color:var(--color-muted)}
  #native-train-body .native-timetable-checks input:checked+span{opacity:1}
  #native-train-body .rz-note:not(:empty){border-left:3px solid var(--color-accent);padding:12px}
  #native-train-body .rz-note:empty{display:none}
- #native-train-body .native-duty-train .rz-vips button small{color:#e9f2ff}
+ #native-train-body .native-duty-train .rz-vips button small{color:var(--color-ink)}
  #native-train-body .native-duty-train .rz-vips button{font-size:.9rem;min-height:44px}
  #native-train-body .native-duty-train select{font-size:1rem}
-#native-train-body .native-duty-train .rz-vip{display:block;min-width:0;width:100%}
+#native-train-body .native-duty-train .rz-vip{background:var(--color-panel);color:var(--color-ink);display:block;min-width:0;width:100%}
 #native-train-body .native-duty-train .rz-vip summary{padding:10px 0;cursor:pointer;overflow-wrap:anywhere}
 #native-train-body .native-duty-train .rz-vips{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:6px 0 14px}
 #native-train-body .native-duty-train .rz-vips button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;text-align:start;align-items:center;width:100%;white-space:normal;height:auto;padding:10px 12px}
 #native-train-body .rz-vips button span{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
 #native-train-body .native-duty-train .rz-vips button small{font-size:.875rem;line-height:1.35}
-#native-train-body .native-duty-train .rz-vips button small:last-child{grid-area:1/2/3/3;color:#ffe0a2;font-weight:700}
+#native-train-body .native-duty-train .rz-vips button small:last-child{grid-area:1/2/3/3;color:var(--color-accent);font-weight:700}
 #native-train-body .rz-vip label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 #native-train-body .rz-vip :is(select,button){min-width:0;width:100%;min-height:44px}
 #native-train-body .rz-vip [data-train-copy]{margin-top:10px}
 
 /* Train workspace */
 #native-train-body .native-duty-dashboard{grid-template-columns:minmax(0,1fr);gap:12px;container-type:inline-size}
-#native-train-body .rz-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#10273d;border:1px solid #37536d;border-radius:14px;padding:5px}
-#native-train-body .rz-tabs .rz-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;color:#dfebf7;background:transparent;border:0;border-radius:10px;font-size:.93rem;line-height:1.2;font-weight:650;padding:7px 2px;box-shadow:none}
-#native-train-body .rz-tabs .rz-tab:hover{background:#264963}
-#native-train-body .rz-tabs .rz-tab[aria-pressed=true]{background:#f4d396;color:#112a42}
+#native-train-body .rz-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--color-panel);border:1px solid var(--color-rule);border-radius:14px;padding:5px}
+#native-train-body .rz-tabs .rz-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;color:var(--color-ink);background:transparent;border:0;border-radius:10px;font-size:.93rem;line-height:1.2;font-weight:650;padding:7px 2px;box-shadow:none}
+#native-train-body .rz-tabs .rz-tab[aria-pressed=false]:hover{background:var(--color-raised)}
+
 #native-train-body .rz-tab svg{width:20px;height:20px;flex-shrink:0}
 #native-train-body .rz-view{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
 #native-train-body .rz-view[hidden],#native-train-body .rz-expanded>summary,#native-train-body .rz-sync-result[hidden],#native-train-body:has([data-active-view]:not([data-active-view=history]))>.native-train-legacy{display:none!important}
@@ -2537,7 +2537,7 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 #native-train-body .rz-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #native-train-body .rz-shortcuts button{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--color-panel);color:var(--color-ink);border:1px solid var(--color-game-rim);border-radius:12px;padding:10px;font-size:.9rem;line-height:1.25}
 #native-train-body .rz-shortcuts strong{font-size:1.35rem;font-variant-numeric:tabular-nums;color:inherit}
-#native-train-body .rz-shortcuts button:hover,#native-train-body .rz-tabs button:focus-visible{outline:2px solid #bc934d;outline-offset:1px}
+#native-train-body .rz-shortcuts button:hover,#native-train-body .rz-tabs button:focus-visible{outline:2px solid var(--color-accent);outline-offset:1px}
 #native-train-body .rz-view .native-duty-train{border-radius:14px;border-top-width:3px;padding:16px;gap:10px;min-width:0}
 #native-train-body .rz-view .native-duty-train-header{font-weight:700;letter-spacing:.04em}
 #native-train-body .rz-view .native-duty-slots{gap:12px}
@@ -2552,7 +2552,7 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 #native-train-body .native-duty-recommendation button{border-radius:9px}
 #native-train-body .rz-second .native-duty-recommendations>details{border:none;background:none;padding:0;margin:0}
 #native-train-body .rz-second .native-duty-recommendations>details>summary{width:fit-content;padding:8px 0;font-weight:600}
-#native-train-body .rz-view .rz-names span{background:#203d59;color:#f1f7ff;border:1px solid #50708c;border-radius:20px;padding:7px 13px}
+#native-train-body .rz-view .rz-names span{background:var(--color-raised);color:var(--color-ink);border:1px solid var(--color-rule);border-radius:20px;padding:7px 13px}
 #native-train-body [data-train-sheet-past]{max-height:60vh;overflow:auto}
 #native-train-body .rz-view :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
 #native-train-body .rz-view .native-row-actions:empty{display:none}

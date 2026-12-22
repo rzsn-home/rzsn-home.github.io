@@ -566,7 +566,10 @@ test('Historical sheet assignments in either slot exclude members from never ass
  const roster=[...members,{id:'b',name:'Bosse test',rank:'R3',status:'active'},{id:'s',name:'Shadow test',rank:'R3',status:'active'}];
  const model=buildTrainTimetable({today:'2026-12-22',members:roster,rows:[{date:'2026-07-01',one:'Bosse test',two:'Shadow test'},{date:'2026-07-02',one:'',two:'Bosse test'}],history:[{date:'2026-07-01',member_id:'b',linked:true,status:'completed',slot:1}],vipHistory:[]});
  assert.ok(!model.unserved.some(m=>['b','s'].includes(m.id)));
- assert.ok(model.unconfirmed.some(m=>m.id==='s'));
+ const html=trainTimetableHtml({model,today:'2026-12-22'},'en');
+ assert.doesNotMatch(html,/Historical assignment without ride confirmation|rz-unconfirmed|Confirmed ride /);
+ assert.match(html,/Last assignment 2026-07-01/);
+ assert.equal(model.fairness.find(m=>m.id==='s').knownAssignments,1);
  assert.equal(model.fairness.find(m=>m.id==='b').knownAssignments,2);
  assert.equal(model.fairness.find(m=>m.id==='s').recordedRides,0);
 });
