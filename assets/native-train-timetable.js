@@ -620,7 +620,7 @@ export function trainTimetableHtml(state,lang='en'){
  const selected=model?.candidates?.items.find(m=>m.id===state.selectedMemberId);
  const draftName=selected?.name??state.messageName??day?.slots[1]?.member?.name??'';
  const draftConductor=selected?.id||day?.slots[1]?.member?.id||'';
- const vipLabel=m=>m.name+(m.vipCount===null?'':' | '+m.vipCount+' recorded VIP'+(m.lastVip?' (last '+m.lastVip+')':''));
+ const vipLabel=m=>m.name+(m.vipCount===null?'':' | '+m.vipCount+'\u00d7 VIP'+(m.lastVip?' | '+m.lastVip:''));
  const slot=(i)=>{
   const s=day?.slots[i],role=monday?'R5':i===0?'R4':'R3';
   const display=s?.member?.name||s?.source||(!model&&state.savedToday?.[i]?.driver)||s?.expected?.name||(model?t('Offen','Open'):t('Plan fehlt','No plan loaded'));
@@ -628,7 +628,7 @@ export function trainTimetableHtml(state,lang='en'){
    const byReview=id=>model.fairness?.find(x=>x.id===id)?.review;
    const best=(metric)=>picks.filter(x=>Number.isFinite(metric(x))).sort((a,b)=>metric(b)-metric(a))[0];
    const shortlist=[];
-   for(const [person,why] of [[picks[0],t('Selten VIP','Fewest VIPs')],[best(x=>byReview(x.id)?.weeks?byReview(x.id).score:null),t('Leistung','Performance')],[best(x=>byReview(x.id)?.trend>0?byReview(x.id).trend:null),t('Aufstieg','Growth')],...picks.map(x=>[x,'VIP'])]){
+   for(const [person,why] of [[picks[0],t('Selten VIP','Fewest VIPs')],[best(x=>byReview(x.id)?.weeks?byReview(x.id).score:null),t('Leistung','Performance')],[best(x=>byReview(x.id)?.trend>0?byReview(x.id).trend:null),t('Aufstieg','Growth')],...picks.map(x=>[x,t('Alternative','Alternative')])]){
     if(person&&!shortlist.some(x=>x.id===person.id)&&shortlist.length<3)shortlist.push({...person,why});
    }
   const label=!model&&state.savedToday?.[i]?.driver?escape(state.savedToday[i].status):s?.officerStatus?t('Gespeichert','Saved')+' · '+s.officerStatus:s?.localOnly?t('Lokal zugeordnet','Linked locally'):s?.member?t('Mitglied zugeordnet','Member linked'):s?.source?t('Zuordnung offen','Unlinked source name'):s?.expected?t('Rotationsvorschlag','Rotation suggestion'):t('Offen','Open');
@@ -638,8 +638,8 @@ export function trainTimetableHtml(state,lang='en'){
    (state.twoTrains&&iso(today)?'<button type="button" data-native-train="'+escape(today)+'" data-train-slot="'+(i+1)+'">'+t('Vergabe bearbeiten','Edit assignment')+'</button>':'')+
    (s?.sheetName&&s.sheetName!==s.source?'<small data-native-no-translate>Sheet: '+escape(s.sheetName)+'</small>':'')+
    '<details class="rz-vip"><summary>VIP '+(i+1)+' &middot; '+escape(model?.vipOptions.find(x=>x.id===state.vipDraft?.[i+1])?.name||t('Auswahl','Choose'))+'</summary>'+
-    (picks.length?'<div class="rz-vips"><b>'+t('VIP-Vorschl\u00e4ge','VIP suggestions')+'</b>'+shortlist.map(m=>'<button type="button" data-vip-pick="'+escape(m.id)+'" data-native-no-translate>'+escape(m.name)+' <small>'+m.why+' '+m.vipCount+'\u00d7 VIP</small></button>').join('')+'</div>':'')+
-   '<label>VIP · '+t('nur Nachricht','message only')+'<select data-train-message-vip="'+(i+1)+'" aria-label="Train '+(i+1)+' VIP"><option value="">'+t('R3 auswählen','Choose R3')+'</option>'+
+    (picks.length?'<div class="rz-vips"><b>'+t('VIP-Vorschl\u00e4ge','VIP suggestions')+'</b>'+shortlist.map(m=>'<button type="button" data-vip-pick="'+escape(m.id)+'" data-native-no-translate><span>'+escape(m.name)+'</span><small>'+m.why+'</small><small>'+m.vipCount+'\u00d7 VIP</small></button>').join('')+'</div>':'')+
+   '<label>VIP · '+t('Entwurf f\u00fcr Nachricht','Message draft')+'<select data-train-message-vip="'+(i+1)+'" aria-label="Train '+(i+1)+' VIP"><option value="">'+t('R3 auswählen','Choose R3')+'</option>'+
    (model?.vipOptions||[]).filter(m=>m.id!==draftConductor&&normalize(m.name)!==normalize(draftName)).map(m=>'<option value="'+escape(m.id)+'" data-name="'+escape(m.name)+'" '+(state.vipDraft?.[i+1]===m.id?'selected':'')+' '+(state.vipDraft?.[i===0?2:1]===m.id?'disabled':'')+'>'+escape(vipLabel(m))+'</option>').join('')+
    '</select></label><button type="button" data-train-copy="vip" data-train-vip-slot="'+(i+1)+'" '+(!model?'disabled':'')+'>'+t('VIP-Nachricht kopieren','Copy VIP message')+'</button></details></article>';
  };

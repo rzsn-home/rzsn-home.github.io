@@ -3,7 +3,7 @@
  * enrichment: original member-safe guide graphics · nav: N9 edge header + mobile bottom tabs · footer: Ft2
  * contrast: pass · mobile: pass 320/375/414/768 · slop: pass
  */
-@import url('./tokens.css?v=2026.12.22-duty.2');
+@import url('./tokens.css?v=2026.12.22-duty.3');
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
 html{scroll-padding-block:1rem 6rem}
@@ -2487,3 +2487,37 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 .native-duty-dashboard .rz-plan .rz-scroll label{display:grid;grid-template-columns:1fr}
 .native-duty-dashboard .rz-plan .rz-scroll label select{width:100%}
 .native-duty-dashboard .rz-second .native-duty-recommendations>p:last-child{font-size:.77rem}
+ /* Train duty uses a fixed navy masthead and theme-aware working surfaces. */
+ #native-train-body{color:var(--color-ink)}
+ #native-train-body :is(.native-duty-heading,.native-duty-train){color:#f6f9ff;background:#172e46;border-color:#7892ac}
+ #native-train-body .native-duty-train{border-top-color:#edc980}
+ #native-train-body :is(.native-duty-heading,.native-duty-train) :is(h2,b,strong,.native-duty-kicker,.native-duty-live,.native-duty-train-header,.rz-vip summary){color:#ffe0a2}
+ #native-train-body .native-duty-train>strong{color:#fff;font-weight:750}
+ #native-train-body .native-duty-heading p,#native-train-body .native-duty-train :is(small,label){color:#e1edf9}
+ #native-train-body .native-duty-train :is(button,select,option){color:#fff;background:#254765;border:1px solid #abc1d5;text-shadow:none}
+ #native-train-body .native-duty-train button:enabled:hover{background:#365c80}
+ #native-train-body .native-duty-train button:disabled{opacity:1;color:#c5d5e5;background:#162b40;border-color:#8399ae}
+ #native-train-body .native-duty-train :is(button,select,summary):focus-visible{outline:3px solid #ffe0a2;outline-offset:2px}
+ #native-train-body :is(.native-timetable-warning,.native-duty-note){color:var(--color-ink);background:var(--color-panel);padding:9px 12px;border-left:4px solid var(--color-accent);border-radius:5px;line-height:1.45;overflow-wrap:anywhere}
+ #native-train-body .native-duty-train .native-timetable-warning{background:#483518;color:#fff0c8;border-color:#ffd783}
+ #native-train-body :is(.native-duty-recommendation,.rz-person,.native-duty-source,.rz-note){background:var(--color-panel);color:var(--color-ink)}
+ #native-train-body .native-duty-recommendation :is(p,small),#native-train-body .rz-person small,#native-train-body .native-duty-source small{color:var(--color-muted);font-size:.875rem;line-height:1.45}
+ #native-train-body .native-duty-recommendation:first-of-type{box-shadow:inset 4px 0 var(--color-accent);padding-left:14px}
+ #native-train-body .native-duty-dashboard .native-duty-primary,#native-train-body button[aria-pressed=true]{color:#10283c;background:#f3d28d;border:1px solid #9a6c20;text-shadow:none}
+ #native-train-body .native-duty-dashboard :is(input,textarea)::placeholder{opacity:1;color:var(--color-muted)}
+ #native-train-body .native-timetable-checks input:checked+span{opacity:1}
+ #native-train-body .rz-note:not(:empty){border-left:3px solid var(--color-accent);padding:12px}
+ #native-train-body .rz-note:empty{display:none}
+ #native-train-body .native-duty-train .rz-vips button small{color:#e9f2ff}
+ #native-train-body .native-duty-train .rz-vips button{font-size:.9rem;min-height:44px}
+ #native-train-body .native-duty-train select{font-size:1rem}
+#native-train-body .native-duty-train .rz-vip{display:block;min-width:0;width:100%}
+#native-train-body .native-duty-train .rz-vip summary{padding:10px 0;cursor:pointer;overflow-wrap:anywhere}
+#native-train-body .native-duty-train .rz-vips{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:6px 0 14px}
+#native-train-body .native-duty-train .rz-vips button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;text-align:start;align-items:center;width:100%;white-space:normal;height:auto;padding:10px 12px}
+#native-train-body .rz-vips button span{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
+#native-train-body .native-duty-train .rz-vips button small{font-size:.875rem;line-height:1.35}
+#native-train-body .native-duty-train .rz-vips button small:last-child{grid-area:1/2/3/3;color:#ffe0a2;font-weight:700}
+#native-train-body .rz-vip label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#native-train-body .rz-vip :is(select,button){min-width:0;width:100%;min-height:44px}
+#native-train-body .rz-vip [data-train-copy]{margin-top:10px}
