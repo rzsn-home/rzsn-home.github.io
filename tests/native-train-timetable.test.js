@@ -217,6 +217,12 @@ test('Authenticated setup is read-only; explicit alias confirmation handles conf
  assert.equal(q('[data-native-train-timetable] .native-duty-train strong').textContent,'Officer 4');
  assert.equal(dom.window.localStorage.getItem('rzsn-train-source:device'),trainSheetExportUrl(source));
  assert.equal(dom.window.location.hash,'#admin');
+ assert.equal(q('[data-native-train-timetable]').dataset.activeView,'today');
+ for(const id of ['team','plan','history','handover','today']){
+  q('[data-train-view="'+id+'"]').click();
+  assert.equal(q('[data-train-panel="'+id+'"]').hidden,false);
+  assert.equal(dom.window.document.querySelectorAll('[data-train-panel]:not([hidden])').length,1);
+ }
  assert.equal(q('.native-train-legacy').open,false);
  assert.equal(q('.native-duty-source-settings').open,false);
  assert.ok(q('[data-native-train-timetable] a[href*="docs.google.com"]'));
