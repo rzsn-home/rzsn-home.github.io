@@ -1593,11 +1593,10 @@ function renderTrain(target){
    '<ol class="native-train-candidates">'+x.suggestions.map(person=>'<li><div><b>'+e(person.name)+'</b><small>'+e(person.rank)+'</small>'+
     '<span>'+trainSuggestionFacts(person,x.type).map(e).join(' · ')+'</span></div>'+
     '<button type="button" data-native-train-choice="'+e(person.id)+'" data-date="'+e(x.date)+'" aria-label="'+e(person.name)+' als Fahrer für '+e(x.date)+' vormerken">Auswählen</button></li>').join('')+'</ol></details>':'')+'</article>';
- const toShow=upcoming.length?upcoming.map(day=>slot(d.train_slots===2?
-  {...day,type:trainTheme(day.date),suggestions:[],second:d.history.find(h=>h.date===day.date&&h.slot===2)}:day)).join(''):'<p class="native-muted">Für diese Woche liegen keine Zugdaten vor.</p>';
- target.querySelector('#native-train-body').innerHTML='<p class="native-muted">'+(d.train_slots===2?(lang==='en'?'Officer assignments by date. A plan does not confirm a completed ride.':'Vergaben nach Datum. Eine Planung bestätigt keine gefahrene Fahrt.'):lang==='en'?'Legacy single-train database · historical imports remain unchanged. Planned, completed and unconfirmed are different states.':'Bisherige Ein-Zug-Datenbank · historische Importe bleiben unverändert. Geplant, gefahren und noch nicht bestätigt sind unterschiedliche Zustände.')+'</p>'+
+ const toShow=d.train_slots===2?'':upcoming.map(slot).join('');
+ target.querySelector('#native-train-body').innerHTML=
   '<div class="native-train-highlights">'+cards([['Gefahren (Historie)',d.counts?.completed??'—'],['Geplant',d.counts?.planned??'—'],['Noch zuordnen',unlinkedCount]])+'</div>'+
-  '<h3 class="native-section-heading">Heute & nächste Züge</h3><div class="native-list native-train-week">'+toShow+'</div>'+
+  (toShow?'<div class="native-list native-train-week">'+toShow+'</div>':'')+
   '<p data-native-train-status role="status" aria-live="polite"></p><div id="native-train-form"></div>'+
   '<div class="native-form"><label>VIP-Datum öffnen (auch ohne Fahrer / Dice)<input type="date" data-native-vip-open min="2026-11-11" value="'+e(today)+'"></label></div>'+
   '<details class="native-fold native-train-history" '+(trainHistoryExpanded?'open':'')+'><summary><span>Vergangene Züge & Dice Game</span> · <b data-native-history-count>'+timeline.pastCount+'</b></summary>'+
@@ -1615,7 +1614,7 @@ function renderTrain(target){
     '<div class="native-train-unlinked-dates">'+group.dates.map(date=>
      '<button type="button" data-native-train="'+e(date)+'" aria-label="'+e(group.name)+' · '+e(date)+' · '+e(assignVerb)+'"><span>'+e(date.slice(5))+'</span> <span>Zuordnen</span></button>').join('')+'</div></div>').join('')+'</div></div></details>':'')+
   '<div id="native-reward-fairness-body"></div><details class="native-fold native-train-rotation"><summary>Wochenrotation & Zuständigkeiten bearbeiten</summary><div class="native-fold-body" id="native-train-rotation-body"></div></details>';
- // The existing legacy train manager stays intact while the two-slot plan is tested.
+
  const plan=target.ownerDocument.createElement('div');
  cache.trainSheet??={checked:new Set()};
  cache.trainSheet.registryWriteEnabled=ALLIANCE_CONFIG.trainRegistryWriteEnabled===true;
@@ -1627,6 +1626,8 @@ function renderTrain(target){
  }
  cache.trainSheet.today=today;
  cache.trainSheet.twoTrains=d.train_slots===2;
+ cache.trainSheet.savedToday=[1,2].map(slot=>(d.history||[]).find(h=>h.date===today&&h.slot===slot&&h.status!=='cancelled'));
+ cache.trainSheet.todayTools=vipAction(today)+'<button type="button" data-native-dice-date="'+e(today)+'">Dice Game</button>';
  if(cache.trainSheet.model?.upcoming[0]?.date!==today)cache.trainSheet.model=null;
  if(!cache.trainSheet.source){
   try{const w=target.ownerDocument.defaultView,k='rzsn-train-source:'+encodeURIComponent(officer?.name||'');
@@ -1649,10 +1650,10 @@ function renderTrain(target){
  plan.innerHTML=trainTimetableHtml(cache.trainSheet,lang);
  const trainBody=target.querySelector('#native-train-body');
  const legacy=target.ownerDocument.createElement('details');legacy.className='native-fold native-train-legacy';
- const legacyHeading=target.ownerDocument.createElement('summary');legacyHeading.textContent=d.train_slots===2?(lang==='de'?'Vergaben & Zuggeschichte':'Assignments & train history'):lang==='de'?'Bisherige Ein-Zug-Verwaltung & Historie':'Legacy single-train database & history';
+ const legacyHeading=target.ownerDocument.createElement('summary');legacyHeading.textContent=lang==='de'?'Historie, VIP & Einstellungen':'History, VIP & settings';
  const legacyBody=target.ownerDocument.createElement('div');legacyBody.className='native-fold-body';
  const legacyActions=target.ownerDocument.createElement('div');legacyActions.className='native-row-actions';
- legacyActions.innerHTML='<button type="button" data-native-dice-date="'+e(today)+'">🎲 Dice Game</button><button data-native-new="train">+ Fahrer / Datum</button>';
+ legacyActions.innerHTML=d.train_slots===2?'':'<button type="button" data-native-dice-date="'+e(today)+'">Dice Game</button><button data-native-new="train">+ Fahrer / Datum</button>';
  legacyBody.append(legacyActions);
  while(trainBody.firstChild)legacyBody.append(trainBody.firstChild);
  // The editor and its status remain visible when opened from an existing dashboard shortcut.
@@ -2976,6 +2977,7 @@ export function initNativeAdmin(mount){
    const section=event.target.closest('[data-native-train-timetable]'),slot=event.target.dataset.trainMessageVip,other=slot==='1'?'2':'1';
    if(event.target.value&&cache.trainSheet.vipDraft[other]===event.target.value)event.target.value='';
    cache.trainSheet.vipDraft[slot]=event.target.value;
+   for(const pick of section.querySelectorAll('[data-vip-pick]'))pick.disabled=Object.values(cache.trainSheet.vipDraft).includes(pick.dataset.vipPick);
    for(const select of section.querySelectorAll('[data-train-message-vip]')){
     const opposite=select.dataset.trainMessageVip==='1'?'2':'1';
     for(const option of select.options)option.disabled=!!option.value&&option.value===cache.trainSheet.vipDraft[opposite];
@@ -2997,6 +2999,14 @@ export function initNativeAdmin(mount){
  mount.lang=officerLanguage(mount.ownerDocument);
  mount.dir=mount.lang==='ar'?'rtl':'ltr';
  mount.addEventListener('click',async event=>{
+  const pick=event.target.closest?.('[data-vip-pick]');
+  if(pick){
+   const select=pick.closest('.native-duty-train').querySelector('[data-train-message-vip]');
+   if(cache.trainSheet?.stale||![...select.options].some(o=>o.value===pick.dataset.vipPick&&!o.disabled))return;
+   select.value=pick.dataset.vipPick;
+   select.dispatchEvent(new mount.ownerDocument.defaultView.Event('change',{bubbles:true}));
+   select.focus();return;
+  }
   const trainSheetControl=event.target.closest?.('[data-train-sheet-sync],[data-train-copy],[data-train-use-member],[data-train-confirm-name],[data-train-war-save],[data-train-war-remove]');
   if(trainSheetControl){
    const section=trainSheetControl.closest('[data-native-train-timetable]');
@@ -3592,8 +3602,8 @@ export function initNativeAdmin(mount){
   }
   if(button.dataset.nativeTrain){
    const slot=Number(button.dataset.trainSlot||1),date=button.dataset.nativeTrain;
-   const today=date===cache.trains.today,day=cache.trainSheet?.model?.upcoming[0];
-   const preferred=today&&button.dataset.trainSlot?(slot===2?cache.trainSheet.selectedMemberId:null)||day?.slots[slot-1]?.member?.id||day?.slots[slot-1]?.expected?.id:null;
+   const today=date===cache.trains.today,day=cache.trainSheet?.model?.upcoming.find(d=>d.date===date);
+   const preferred=button.dataset.trainSlot?(today&&slot===2?cache.trainSheet.selectedMemberId:null)||day?.slots[slot-1]?.member?.id||day?.slots[slot-1]?.expected?.id:null;
    editTrain(target,date,false,preferred,slot);return;
   }
   if(button.dataset.nativeNew==='train'){editTrain(target,cache.trains?.today||new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date()),true);return}

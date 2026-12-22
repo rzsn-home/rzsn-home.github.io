@@ -501,3 +501,19 @@ test('officer assignments keep slots separate and preserve disagreement with a s
  assert.equal(trainTimetableHtml({model,twoTrains:true}).includes('data-train-slot="2"'),true);
  assert.equal(trainTimetableHtml({model}).includes('data-train-slot="2"'),false);
 });
+
+test('expanded officer cycle skips Monday and keeps sheet plans separate from rides',()=>{
+ const roster=[...members,{id:'o5',name:'Officer 5',rank:'R4',status:'active'}];
+ const dates=['2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03'];
+ const plan=dates.map((date,i)=>({date,one:'Officer '+(i%6),two:i===0?'Member B':''}));
+ const history=[{date:'2026-12-18',member_id:'m1',status:'completed',linked:true,slot:2}];
+ const model=buildTrainTimetable({today:dates[0],members:roster,rows:[...rows,...plan],history,vipHistory:[]});
+ assert.equal(model.rotation.length,6);
+ assert.equal(model.upcoming[5].slots[0].expected.id,'o5');
+ assert.equal(model.upcoming[6].slots[0].expected.id,'r5');
+ assert.deepEqual(model.unserved.map(m=>[m.id,m.planned]),[['m3',false],['m2',true]]);
+ const html=trainTimetableHtml({model,twoTrains:true},'en');
+ assert.equal((html.match(/data-vip-pick=/g)||[]).length,2);
+ assert.ok(!html.includes('data-vip-pick="m2"'));
+ assert.equal((html.match(/data-native-train="2026-12-22"/g)||[]).length,2);
+});

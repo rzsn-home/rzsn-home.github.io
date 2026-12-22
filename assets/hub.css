@@ -3,7 +3,7 @@
  * enrichment: original member-safe guide graphics · nav: N9 edge header + mobile bottom tabs · footer: Ft2
  * contrast: pass · mobile: pass 320/375/414/768 · slop: pass
  */
-@import url('./tokens.css?v=2026.12.16-polar-trains.2');
+@import url('./tokens.css?v=2026.12.22-trains.1');
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
 html{scroll-padding-block:1rem 6rem}
@@ -2442,3 +2442,13 @@ button.native-trend-week{text-align:start;white-space:normal;color:inherit}butto
 @media(max-width:420px){.native-duty-recommendation{grid-template-columns:minmax(0,1fr)}.native-duty-recommendation button{width:100%}}
 
 .native-duty-recommendation[data-train-preview-recommendation]{grid-template-columns:minmax(0,1fr)}
+
+.native-duty-dashboard .rz-vips,.rz-names{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.native-duty-dashboard .rz-vips b{width:100%;font-size:.85rem}
+.native-duty-dashboard .rz-vips button,.rz-names span{max-width:100%;overflow-wrap:anywhere;border:1px solid #809ab566;border-radius:10px;padding:7px 10px}
+.native-duty-dashboard .rz-vips button{min-height:40px;background:#769ac514;color:inherit}
+.native-duty-dashboard .rz-vips button:hover{border-color:#c49c50}
+.native-duty-dashboard .rz-vips button:disabled{opacity:.55}
+.native-duty-dashboard .rz-vips small{display:inline}
+.native-duty-dashboard .native-duty-train>strong{font-size:clamp(1.15rem,3vw,1.65rem);overflow-wrap:anywhere}
+@media(max-width:600px){.native-duty-dashboard .native-duty-slots{grid-template-columns:minmax(0,1fr)}}
