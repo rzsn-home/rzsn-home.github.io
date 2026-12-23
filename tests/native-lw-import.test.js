@@ -253,13 +253,13 @@ for(const mode of ['success','keep-ranks','wrong-rank','wrong-archive-status','m
  else{assert.doesNotMatch(q('[data-lw-result]').textContent,/quittiert/);assert.equal(form.querySelector('button').disabled,true);submit(form);assert.equal(posts,1)}
 });
 
-test('native CSV upload sends immutable raw bytes through existing R4 bearer session',async t=>{
+for(const sourceCount of [0,102])test('native CSV upload sends immutable raw bytes through existing R4 bearer session: '+sourceCount,async t=>{
  const dom=new JSDOM('<main id="mount"></main>',{url:'https://lunas-empire.github.io/#admin'}),oldWindow=globalThis.window,oldFetch=globalThis.fetch;
  globalThis.window=dom.window;dom.window.HTMLElement.prototype.scrollIntoView=()=>{};
  t.after(()=>{clearOfficer();globalThis.window=oldWindow;globalThis.fetch=oldFetch;dom.window.close()});
  const bytes=new TextEncoder().encode('\ufeffName,Power\r\nSynthetic,0\r\n').buffer;
  let uploaded=false;
- const batch={id:'lw-synthetic',sha256:'a'.repeat(64),report_date:'2026-11-04',revision:0,rows:[]};
+ const batch={id:'lw-synthetic',sha256:'a'.repeat(64),report_date:'2026-11-04',revision:0,row_count:sourceCount,rows:Array.from({length:sourceCount},(_,i)=>({source_row:i+1,source_name:'Synthetic '+i,member_id:null,match_state:'unmatched',review_status:'open',errors:[],source:{Name:'Synthetic '+i}}))};
  globalThis.fetch=async(url,opts={})=>{
   const path=new URL(url).pathname;
   if(path==='/api/native-login')return Response.json({token:'synthetic-token',name:'Synthetic R4',role:'R4'});
@@ -284,6 +284,7 @@ test('native CSV upload sends immutable raw bytes through existing R4 bearer ses
  Object.defineProperty(form.elements.csv,'files',{value:[{name:'private-original.csv',size:bytes.byteLength,arrayBuffer:async()=>bytes}]});
  submit(form);await wait(()=>uploaded);await wait(()=>q('[data-lw-status]').textContent.includes('privat hinterlegt'));
  assert.equal(form.elements.csv.value,'');assert.equal(mount.querySelector('iframe'),null);
+ if(sourceCount>100){assert.match(q('[data-lw-capacity-warning]').textContent,/102 Quellzeilen/);assert.equal(q('[data-lw-roster-load]').disabled,true);assert.ok(q('[data-lw-apply]'))}else assert.equal(q('[data-lw-capacity-warning]'),null);
  assert.equal(dom.window.localStorage.length,0);assert.equal(dom.window.sessionStorage.length,0);
 });
 
